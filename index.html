@@ -1,0 +1,2548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Paperclip Factory</title>
+<meta name="claude:search" content="An idle factory game: a swinging pendulum dynamo powers a machine that bends wire into paperclips, which ride a conveyor into crates. You push the pendulum and ship crates until machines like a forklift and an auto-pusher take over, and the camera zooms out as the factory grows. Ten machines in all: a wire furnace fed by a scrap hopper, a steam boiler with a Watt governor, a loading dock with trucks and a dispatch tower, and an AI core on the roof. Each machine adds a click job that a later machine automates, with a short tutorial for each. A track of ten buyable skins restyles the whole page, from a plain dark mode and blueprint up to neon, aurora, gold and a cosmic finale. Similar to Revolution Idle or Universal Paperclips.">
+<style>
+@property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+:root{--bg:#07090e;--panel:rgba(16,21,32,.86);--line:#222c42;--text:#dbe4f3;--dim:#7d8ba6;--acc:255,180,84;--warn:255,138,122;--steel:#9cc2ff;--accent:rgb(var(--acc));
+  --font:system-ui,-apple-system,"Segoe UI",sans-serif;--hfont:var(--font);--radius:14px;
+  --shadow:0 10px 40px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.03);
+  --glowtext:0 0 18px rgba(var(--acc),.45),0 0 48px rgba(var(--acc),.25)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:0;color:var(--text);font:15px/1.4 var(--font);display:flex;justify-content:center;min-height:100vh;overflow-x:hidden;background:var(--bg);padding-left:96px;transition:background-color .4s,color .4s}
+body::before,body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:0}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#app{position:relative;z-index:1;width:100%;max-width:1500px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:start}
+#main{position:sticky;top:0;display:flex;flex-direction:column;gap:10px;min-width:0;padding-top:2px}
+#side{display:flex;flex-direction:column;gap:10px;min-width:0}
+.side-head{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--dim);font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:8px 2px 0;flex-wrap:wrap}
+.side-head label{letter-spacing:.02em;text-transform:none;font-size:12px;display:flex;gap:6px;align-items:center;cursor:pointer}
+.side-head input{margin:0;accent-color:var(--accent)}
+#machines{display:flex;flex-direction:column-reverse;gap:12px}
+.mcard.collapsed .mdesc,.mcard.collapsed .ups{display:none}
+.mcard.collapsed{padding:10px 14px}
+#tut{position:absolute;right:12px;top:10px;z-index:3;width:min(300px,calc(100% - 24px));background:var(--panel);border:1px solid rgba(var(--acc),.75);border-radius:10px;padding:10px 12px;box-shadow:0 0 0 1px rgba(var(--acc),.2),0 8px 30px rgba(0,0,0,.35);font-size:13px;line-height:1.35}
+#tut .ts{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);margin-bottom:4px;font-weight:650}
+#tut p{margin:0 0 8px}
+#tut .tb{display:flex;justify-content:flex-end;gap:8px}
+#tut button{all:unset;cursor:pointer;font-size:12px;padding:3px 11px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+#tut button.primary{background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:650}
+#tut button:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.tut-hl{outline:2px solid var(--accent)!important;outline-offset:3px;animation:tutpulse 1.1s ease-in-out infinite!important}
+@keyframes tutpulse{50%{outline-color:transparent}}
+.ebar .zone{position:absolute;top:0;bottom:0;z-index:1;background:rgba(90,210,130,.3);box-shadow:inset 0 0 0 1px rgba(90,210,130,.95);border-radius:2px}
+#vfill{position:relative}
+.eff .st,.eff .ar{color:var(--dim)}
+header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px}
+h1{margin:0 0 2px;font:600 13px/1.4 var(--hfont);letter-spacing:.18em;text-transform:uppercase;color:var(--dim)}
+#clips{font:750 clamp(38px,9vw,68px)/1 var(--hfont);color:var(--accent);font-variant-numeric:tabular-nums;text-shadow:var(--glowtext);transform-origin:left bottom;display:inline-block}
+#clips.pulse{animation:pulse .7s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pulse{0%{transform:scale(1)}35%{transform:scale(1.09)}100%{transform:scale(1)}}
+.unit{font-size:15px;color:var(--dim);margin-left:8px;letter-spacing:.06em}
+.right{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.stats{display:flex;gap:18px;color:var(--dim);font-variant-numeric:tabular-nums;flex-wrap:wrap}
+.stats b{color:var(--text);font-weight:600}
+i.d{font-style:normal;display:inline-block;width:1ch;text-align:center}
+.slot{display:inline-grid;justify-items:end}
+.slot>*{grid-area:1/1}
+.slot>.gh{visibility:hidden}
+.lvl,.cost,.act span,.mprog,.sk-price{font-variant-numeric:tabular-nums}
+.ctrl{display:flex;gap:8px}
+.pill{all:unset;cursor:pointer;font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:4px 10px;letter-spacing:.04em}
+.pill:hover{color:var(--text)}
+.pill:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+#sound.on{color:var(--accent);border-color:rgba(var(--acc),.5)}
+#reset.armed{color:rgb(var(--warn));border-color:rgba(var(--warn),.6)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;position:relative;box-shadow:var(--shadow);transition:background-color .4s,border-color .4s}
+.card .tag{position:absolute;left:14px;top:10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);z-index:2;pointer-events:none}
+canvas.stage{display:block;width:100%}
+#curve{height:clamp(130px,19vh,200px)}
+#line{height:clamp(250px,calc(100vh - 500px),640px)}
+#actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.act{all:unset;box-sizing:border-box;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:8px 14px 10px;min-width:0;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;white-space:nowrap;transition:border-color .2s,box-shadow .3s,opacity .3s}
+.act b{font-weight:650}
+.act span{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#push,#shovel,#vent,#dispatch,#ocb{position:relative;overflow:hidden;padding-bottom:16px}
+.ebar{position:absolute;left:12px;right:12px;bottom:7px;height:5px;border-radius:3px;background:rgba(127,127,127,.18);overflow:hidden}
+#efill,.efill{display:block;height:100%;width:100%;border-radius:3px;background:linear-gradient(90deg,rgba(var(--acc),.45),var(--accent));box-shadow:0 0 10px rgba(var(--acc),.6);transition:width .15s linear,background .3s}
+#efill.mid,.efill.mid{background:linear-gradient(90deg,rgba(var(--warn),.35),rgba(var(--acc),.9))}
+#efill.low,.efill.low{background:rgb(var(--warn));box-shadow:0 0 12px rgba(var(--warn),.8);animation:lowpulse .8s ease-in-out infinite}
+@keyframes lowpulse{50%{opacity:.45}}
+.act:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.act.alert{border-color:rgba(var(--warn),.8);animation:alert 1s ease-in-out infinite}
+@keyframes alert{0%,100%{box-shadow:0 0 0 1px rgba(var(--warn),.2),0 0 14px rgba(var(--warn),.12)}50%{box-shadow:0 0 0 1px rgba(var(--warn),.5),0 0 30px rgba(var(--warn),.35)}}
+.act.auto{opacity:.72} /* automated jobs stay as a status readout and a shortcut */
+.act[aria-disabled="true"]{cursor:default}
+.mcard{padding:14px;display:flex;flex-direction:column;gap:10px}
+.mhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.mname{font:700 15px/1.3 var(--hfont);letter-spacing:.02em}
+.mcard.foldable .mhead{cursor:pointer;user-select:none}
+.mcard.foldable .mhead:focus-visible{outline:2px solid var(--steel);outline-offset:4px;border-radius:4px}
+.chev{display:none;width:0;height:0;margin-right:8px;vertical-align:middle;border-left:5px solid var(--dim);border-top:4px solid transparent;border-bottom:4px solid transparent;transform:rotate(90deg);transition:transform .2s}
+.mcard.foldable .chev{display:inline-block}
+.mcard.collapsed .chev{transform:none}
+.mcard.foldable .mhead:hover .chev{border-left-color:var(--accent)}
+.mdesc{color:var(--dim);font-size:13px}
+.mprog{display:flex;align-items:center;gap:8px;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+.mprog .track{width:120px;height:4px;border-radius:2px;background:rgba(127,127,127,.2);overflow:hidden}
+.mprog .fill{height:100%;width:0;background:var(--steel);transition:width .3s}
+.mcard.maxed .mprog .fill{background:var(--accent)}
+.locked{color:var(--dim);font-size:13px}
+.ups{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+button.up{all:unset;box-sizing:border-box;position:relative;overflow:hidden;cursor:pointer;background:rgba(127,127,127,.06);border:1px solid var(--line);border-radius:calc(var(--radius) - 2px);padding:11px 13px 13px;display:flex;flex-direction:column;gap:4px;transition:border-color .2s,box-shadow .3s,opacity .3s}
+button.up .bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:linear-gradient(90deg,rgba(var(--acc),.2),var(--accent));box-shadow:0 0 10px rgba(var(--acc),.7);transition:width .12s linear}
+button.up.can{border-color:rgba(var(--acc),.75);animation:breathe 2.4s ease-in-out infinite}
+@keyframes breathe{0%,100%{box-shadow:0 0 0 1px rgba(var(--acc),.18),0 0 16px rgba(var(--acc),.10)}50%{box-shadow:0 0 0 1px rgba(var(--acc),.35),0 0 30px rgba(var(--acc),.25)}}
+button.up:not(.can){opacity:.7;cursor:default}
+button.up.max{opacity:.55}
+button.up:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+button.up.pop{animation:pop .45s cubic-bezier(.2,1.8,.4,1)}
+button.up.build{flex-direction:row;justify-content:space-between;align-items:center}
+@keyframes pop{0%{transform:scale(1)}30%{transform:scale(.96);background:rgba(var(--acc),.22)}100%{transform:scale(1)}}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.name{font-weight:650}
+.lvl{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+.desc{color:var(--dim);font-size:13px}
+.eff{font-size:13px;color:var(--steel);font-variant-numeric:tabular-nums}
+.cost{color:var(--accent);font-weight:650;font-variant-numeric:tabular-nums}
+.soon{color:var(--dim);font-size:13px;text-align:center;padding:12px;border:1px dashed var(--line);border-radius:var(--radius)}
+footer{color:var(--dim);font-size:12px;text-align:center;padding:4px 0 14px}
+
+/* ---------- skin track ---------- */
+#skins{position:fixed;left:10px;top:14px;bottom:14px;width:80px;display:flex;flex-direction:column;gap:8px;z-index:3;font-size:11px;color:var(--dim)}
+.sk-head{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.sk-title{letter-spacing:.16em;text-transform:uppercase;font-weight:600}
+#skName{color:var(--text);font-size:11px;line-height:1.2;min-height:2.4em;display:flex;align-items:center;justify-content:center} /* always two lines tall, so the track never shifts */
+.sk-track{position:relative;flex:1;display:flex;flex-direction:column-reverse;justify-content:space-between;align-items:center;padding:6px 0}
+.sk-rail{position:absolute;left:50%;top:19px;bottom:19px;width:4px;transform:translateX(-50%);border-radius:2px;background:rgba(127,127,127,.22);overflow:hidden}
+.sk-fill{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(0deg,rgba(var(--acc),.35),var(--accent));box-shadow:0 0 12px rgba(var(--acc),.8);transition:height .25s linear,width .25s linear}
+.sk-node{all:unset;position:relative;z-index:1;width:26px;height:26px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.sk-node:focus-visible{outline:2px solid var(--steel);outline-offset:3px;border-radius:50%}
+.sk-dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:11px;background:var(--bg);border:2px solid rgba(127,127,127,.45);color:var(--dim);transition:all .3s}
+.sk-price{position:absolute;left:32px;top:50%;transform:translateY(-50%);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sk-node.owned .sk-dot{border-color:var(--accent);color:var(--text)}
+.sk-node.active .sk-dot{background:var(--accent);color:var(--bg);box-shadow:0 0 0 3px rgba(var(--acc),.25),0 0 18px rgba(var(--acc),.7)}
+.sk-node.afford .sk-dot{border-color:var(--accent);color:var(--accent);animation:breathe 1.6s ease-in-out infinite}
+.sk-node.afford .sk-price{color:var(--accent);font-weight:700}
+.sk-node.owned .sk-price{opacity:.6}
+.sk-node.locked{cursor:default}
+@media (max-width:1100px){
+  #app{grid-template-columns:minmax(0,1fr)}
+  #main{position:static}
+  #line{height:clamp(200px,54vw,440px)}
+}
+@media (max-width:760px){
+  #tut{position:static;width:auto;margin:0 10px 10px}
+  .act{padding:8px 12px 14px}
+  .act b{font-size:14px}
+  .act span{font-size:12px}
+  body{padding-left:0;flex-direction:column;align-items:center}
+  #skins{position:relative;left:auto;top:auto;bottom:auto;width:100%;max-width:1040px;padding:12px 16px 0;gap:6px}
+  .sk-head{flex-direction:row;justify-content:space-between;width:100%}
+  #skName{min-height:0}
+  .sk-track{flex-direction:row;height:54px;padding:0 6px 22px;width:100%}
+  .sk-rail{left:19px;right:19px;top:11px;bottom:auto;width:auto;height:4px;transform:none}
+  .sk-fill{top:0;bottom:0;right:auto;height:auto;width:0;background:linear-gradient(90deg,rgba(var(--acc),.35),var(--accent))}
+  .sk-price{left:50%;top:30px;transform:translateX(-50%);font-size:10px}
+  #actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* ---------- 1 · Raw Steel: a very basic dark mode ---------- */
+html[data-skin=paper]{--bg:#1c1d20;--panel:#26282c;--line:#3a3d43;--text:#e2e3e6;--dim:#9a9ea6;--acc:150,175,215;--warn:225,110,100;--steel:#aab4c4;
+  --font:Arial,Helvetica,sans-serif;--radius:4px;--shadow:none;--glowtext:none}
+html[data-skin=paper] .card,html[data-skin=paper] button.up,html[data-skin=paper] .act,html[data-skin=paper] .pill{box-shadow:none;animation:none}
+html[data-skin=paper] button.up .bar{box-shadow:none}
+
+/* ---------- 2 · Blueprint ---------- */
+html[data-skin=blueprint]{--bg:#1b4a82;--panel:rgba(20,64,118,.78);--line:rgba(220,235,255,.38);--text:#eef5ff;--dim:#a8c3e6;--acc:255,255,255;--warn:255,150,130;--steel:#dbe9ff;
+  --font:Consolas,"Courier New",monospace;--radius:2px;--shadow:none;--glowtext:0 0 10px rgba(255,255,255,.25)}
+html[data-skin=blueprint] body{background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.15) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.15) 1px,transparent 1px);background-size:24px 24px,24px 24px,120px 120px,120px 120px}
+
+/* ---------- 3 · Cardboard (dark) ---------- */
+html[data-skin=cardboard]{--bg:#1d1611;--panel:rgba(44,34,25,.94);--line:#5e4732;--text:#f2e6d2;--dim:#bba486;--acc:226,152,72;--warn:235,96,72;--steel:#e7c9a0;
+  --font:system-ui,-apple-system,"Segoe UI",sans-serif;--hfont:Impact,"Arial Black",sans-serif;--radius:4px;--shadow:0 2px 0 rgba(0,0,0,.35);--glowtext:0 0 14px rgba(226,152,72,.25)}
+html[data-skin=cardboard] body{background-image:repeating-linear-gradient(90deg,rgba(226,152,72,.035) 0 2px,transparent 2px 7px),radial-gradient(ellipse at 30% 20%,rgba(226,152,72,.08),transparent 60%)}
+html[data-skin=cardboard] #clips{transform:rotate(-2deg);letter-spacing:.04em}
+
+/* ---------- 4 · Workshop ---------- */
+html[data-skin=workshop]{--bg:#191d18;--panel:rgba(38,44,36,.88);--line:#3d4638;--text:#e4e6dc;--dim:#9aa08c;--acc:212,166,74;--warn:230,110,80;--steel:#c9d1b6;--radius:10px;--glowtext:0 0 14px rgba(212,166,74,.3)}
+html[data-skin=workshop] body{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.018) 0 10px,transparent 10px 20px),radial-gradient(circle at 50% 0,rgba(212,166,74,.08),transparent 60%)}
+
+/* ---------- 5 · Terminal ---------- */
+html[data-skin=terminal]{--bg:#020702;--panel:rgba(3,14,5,.92);--line:#145a22;--text:#7dff9a;--dim:#33a552;--acc:57,255,106;--warn:255,200,60;--steel:#a6ffbb;
+  --font:Consolas,"Lucida Console","Courier New",monospace;--radius:0;--shadow:0 0 24px rgba(57,255,106,.08);--glowtext:0 0 8px rgba(57,255,106,.8),0 0 24px rgba(57,255,106,.4)}
+html[data-skin=terminal] body{text-shadow:0 0 6px rgba(57,255,106,.35)}
+html[data-skin=terminal] body::after{z-index:5;background:repeating-linear-gradient(180deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.5));animation:flick 7s steps(1) infinite}
+@keyframes flick{0%,100%{opacity:1}92%{opacity:.85}93%{opacity:1}96%{opacity:.9}}
+
+/* ---------- 6 · Forge (the default look) ---------- */
+html[data-skin=forge] body::before{background:radial-gradient(ellipse at 50% -10%,rgba(255,150,60,.08),transparent 60%)}
+
+/* ---------- 7 · Neon ---------- */
+html[data-skin=neon]{--bg:#0a0414;--panel:rgba(22,8,38,.82);--line:#3a1760;--text:#f6ecff;--dim:#a487c9;--acc:255,61,242;--warn:255,90,120;--steel:#3df5ff;
+  --shadow:0 0 0 1px rgba(255,61,242,.22),0 0 30px rgba(255,61,242,.12),inset 0 0 30px rgba(61,245,255,.05);--glowtext:0 0 14px rgba(255,61,242,.8),0 0 40px rgba(61,245,255,.45)}
+html[data-skin=neon] body::before{background:radial-gradient(ellipse at 50% 110%,rgba(255,61,242,.35),transparent 55%),radial-gradient(ellipse at 10% 0%,rgba(61,245,255,.18),transparent 50%)}
+html[data-skin=neon] body::after{top:58%;background:repeating-linear-gradient(90deg,rgba(255,61,242,.35) 0 1px,transparent 1px 60px),repeating-linear-gradient(180deg,rgba(61,245,255,.3) 0 1px,transparent 1px 40px);transform:perspective(300px) rotateX(62deg);transform-origin:top;opacity:.45;animation:gridmove 2.5s linear infinite}
+@keyframes gridmove{to{background-position:0 0,0 40px}}
+
+/* ---------- 8 · Aurora ---------- */
+html[data-skin=aurora]{--bg:#03111a;--panel:rgba(6,24,32,.62);--line:rgba(120,255,220,.2);--text:#e8fffa;--dim:#86bdb4;--acc:108,255,210;--warn:255,120,150;--steel:#c3a6ff;
+  --radius:18px;--glowtext:0 0 18px rgba(108,255,210,.6),0 0 50px rgba(180,140,255,.4)}
+html[data-skin=aurora] body::before{inset:-20%;background:radial-gradient(ellipse 40% 30% at 30% 20%,rgba(108,255,210,.28),transparent),radial-gradient(ellipse 35% 25% at 70% 15%,rgba(180,140,255,.28),transparent),radial-gradient(ellipse 50% 30% at 50% 40%,rgba(60,180,255,.16),transparent);filter:blur(30px);animation:aurora 16s ease-in-out infinite alternate}
+@keyframes aurora{0%{transform:translate(-4%,0) scale(1)}50%{transform:translate(4%,3%) scale(1.12) rotate(3deg)}100%{transform:translate(-2%,-2%) scale(1.05) rotate(-3deg)}}
+html[data-skin=aurora] .card,html[data-skin=aurora] .act{backdrop-filter:blur(10px)}
+
+/* ---------- 9 · Solar Gold ---------- */
+html[data-skin=gold]{--bg:#070504;--panel:rgba(22,16,8,.86);--line:rgba(212,175,55,.38);--text:#fff4d6;--dim:#bba476;--acc:255,211,107;--warn:255,120,90;--steel:#ffe2a0;
+  --hfont:"Palatino Linotype",Palatino,Georgia,serif;--shadow:0 0 0 1px rgba(212,175,55,.12),0 14px 50px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,230,160,.08);--glowtext:none}
+html[data-skin=gold] body::before{background:radial-gradient(ellipse at 50% -10%,rgba(255,200,90,.2),transparent 60%),radial-gradient(ellipse at 50% 120%,rgba(255,170,50,.12),transparent 60%)}
+html[data-skin=gold] #clips,html[data-skin=gold] h1,html[data-skin=gold] .mname{background:linear-gradient(100deg,#b8862b 0%,#ffe9a8 25%,#c9962f 50%,#fff3c8 75%,#b8862b 100%);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+html[data-skin=gold] #clips{filter:drop-shadow(0 0 14px rgba(255,200,90,.45))}
+@keyframes shine{to{background-position:200% center}}
+
+/* ---------- 10 · Singularity ---------- */
+html[data-skin=singularity]{--bg:#020108;--panel:rgba(12,8,28,.6);--line:rgba(180,160,255,.18);--text:#ffffff;--dim:#aaa4d8;--acc:200,170,255;--warn:255,120,160;--steel:#9fe8ff;
+  --hfont:"Segoe UI",system-ui,sans-serif;--radius:18px;--glowtext:none}
+html[data-skin=singularity] body::before{inset:-30%;background:conic-gradient(from 0deg at 50% 50%,rgba(255,80,200,.14),rgba(120,100,255,.16),rgba(60,220,255,.14),rgba(120,255,160,.08),rgba(255,80,200,.14));filter:blur(70px);animation:spin 40s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+html[data-skin=singularity] .card,html[data-skin=singularity] .act{backdrop-filter:blur(10px)}
+html[data-skin=singularity] .card::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1px;background:conic-gradient(from var(--ang),#ff6ec7,#7873f5,#4adede,#a6ff7a,#ffd36e,#ff6ec7);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:ang 6s linear infinite;pointer-events:none;z-index:3}
+@keyframes ang{to{--ang:360deg}}
+html[data-skin=singularity] #clips,html[data-skin=singularity] h1{background:linear-gradient(90deg,#ff6ec7,#7873f5,#4adede,#a6ff7a,#ffd36e,#ff6ec7);background-size:300% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+html[data-skin=singularity] #clips{filter:drop-shadow(0 0 16px rgba(160,140,255,.6))}
+html[data-skin=singularity] .sk-fill{background:linear-gradient(0deg,#ff6ec7,#7873f5,#4adede,#ffd36e)}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<nav id="skins" aria-label="Skins">
+  <div class="sk-head"><span class="sk-title">Skins</span><span id="skName"></span></div>
+  <div class="sk-track" id="skTrack"><div class="sk-rail"><div class="sk-fill" id="skFill"></div></div></div>
+</nav>
+<div id="app">
+ <main id="main">
+  <header>
+    <div>
+      <h1>Paperclip Factory</h1>
+      <div><span id="clips">0</span><span class="unit">clips</span></div>
+    </div>
+    <div class="right">
+      <div class="ctrl"><button id="reset" class="pill" type="button">Reset</button><button id="sound" class="pill" type="button" aria-pressed="false">Sound: off</button></div>
+      <div class="stats">
+        <div>Rate <b id="rate">0</b>/s</div>
+        <div title="Average over about the last 30 seconds, including stalls">Per min <b id="perMin">0</b></div>
+        <div>Power <b id="sig">1.00</b></div>
+        <div>Made <b id="made">0</b></div>
+        <div>Crates <b id="crates">0</b></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="card"><span class="tag">Dynamo output</span><canvas id="curve" class="stage"></canvas></div>
+  <div class="card" id="floorCard"><span class="tag">Factory floor</span><canvas id="line" class="stage"></canvas>
+    <div id="tut" hidden><div class="ts" id="tutStep"></div><p id="tutText"></p><div class="tb"><button type="button" id="tutSkip">Skip</button><button type="button" id="tutNext" class="primary">Next</button></div></div>
+  </div>
+
+  <div id="actions">
+    <button id="push" class="act" type="button"><b>Push the pendulum</b><span id="pushSub">Momentum 100%</span><i class="ebar"><i id="efill"></i></i></button>
+    <button id="shovel" class="act" type="button" hidden><b>Shovel steel</b><span id="shovelSub">Steel 100%</span><i class="ebar"><i id="sfill" class="efill"></i></i></button>
+    <button id="ship" class="act" type="button"><b>Ship the crate</b><span id="shipSub">0 / 20</span></button>
+    <button id="vent" class="act" type="button" hidden><b>Vent steam</b><span id="ventSub"></span><i class="ebar"><i class="zone" id="vzone"></i><i id="vfill" class="efill"></i></i></button>
+    <button id="dispatch" class="act" type="button" hidden><b>Dispatch truck</b><span id="dispSub"></span><i class="ebar"><i id="dfill" class="efill"></i></i></button>
+    <button id="ocb" class="act" type="button" hidden><b>Overclock</b><span id="ocSub"></span><i class="ebar"><i id="ofill" class="efill"></i></i></button>
+  </div>
+ </main>
+ <aside id="side">
+  <div class="side-head"><span>Machines</span><label><input type="checkbox" id="showMaxed"> Show maxed upgrades</label></div>
+  <div id="machines"></div>
+  <footer>Every machine has a click job, and a later machine automates it. Glowing buttons and blinking labels on the factory floor show what needs you. You can also click the machines themselves.</footer>
+ </aside>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* =========================================================
+   Formatting and helpers
+   ========================================================= */
+const SUF = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
+function fmt(n) {
+  if (!isFinite(n)) return '∞';
+  if (n < 0) n = 0;
+  // always exactly 3 significant digits: 1.23, 12.3, 123, 1.23K, 12.3K, 123K, 1.23M...
+  let e = n < 1000 ? 0 : Math.floor(Math.log10(n) / 3);
+  for (;;) {
+    if (e >= SUF.length) return n.toExponential(2).replace('+', '');
+    const v = n / Math.pow(10, 3 * e);
+    const t = v < 9.995 ? v.toFixed(2) : v < 99.95 ? v.toFixed(1) : v.toFixed(0);
+    if (+t >= 1000) { e++; continue; }
+    return t + SUF[e];
+  }
+}
+const fmtInt = n => n < 1000 ? String(Math.floor(n)) : fmt(n);
+// every digit sits in a cell of fixed width (1ch of the current skin's font), so no skin can make text wobble;
+// a slot reserves the width of a ghost string (e.g. '8.88M') so what follows a number never moves
+const esc = v => String(v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cells = v => esc(v).replace(/[0-9]/g, '<i class="d">$&</i>');
+const ghostOf = v => String(v).replace(/[0-9]/g, '8');
+const slot = (v, ghost) => `<span class="slot"><span class="gh" aria-hidden="true">${cells(ghost)}</span><span>${cells(v)}</span></span>`;
+const pctOf = v => Math.round(clamp(v, 0, 9.99) * 100) + '%';
+const pct = v => slot(pctOf(v), '100%');
+// skin prices on the track: 1.50K -> 1.5K, 8.00K -> 8K, 200K stays 200K
+const shortNum = t => t.includes('.') ? t.replace(/0+(?=[A-Za-z]*$)/, '').replace(/\.(?=[A-Za-z]*$)/, '') : t;
+function setHTML(el, h) { if (el._h !== h) { el._h = h; el.innerHTML = h; } }
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const rand = (a, b) => a + Math.random() * (b - a);
+const TAU = Math.PI * 2;
+const moveTo = (x, t, v) => Math.abs(t - x) <= v ? t : x + Math.sign(t - x) * v;
+
+/* =========================================================
+   Skins: every colour the canvases use comes from the active skin
+   c: "r,g,b" triplets by role, hot: [hue low, hue high, sat, light low, light high]
+   ========================================================= */
+const SKINS = [
+  { id: 'paper', name: 'Raw Steel', price: 0, t: { blend: 'source-over', glow: 0.1, hot: [210, 210, 12, 48, 78], pile: [210, 210, 8, 55, 72], bg: { kind: 'none' },
+    c: { fill: '46,48,53', fill2: '56,59,65', fillDark: '38,40,44', void: '27,28,31', edge: '96,100,108', mid: '110,114,122', mid2: '128,132,140', metal: '170,174,182', metalHi: '215,218,224', clip: '190,194,200', floor: '70,73,80', grid: '120,124,132', label: '140,144,152', accent: '150,175,215', accentDim: '70,80,96', warn: '225,110,100', ok: '110,180,120', glow: '150,170,200', glowHi: '200,212,230', core: '235,240,248' } } },
+  { id: 'blueprint', name: 'Blueprint', price: 150, t: { blend: 'lighter', glow: 0.3, hot: [205, 215, 40, 72, 97], pile: [205, 215, 40, 85, 97], bg: { kind: 'dust', hues: [210], sat: 40, light: 90, alpha: 0.12, count: 40 },
+    c: { fill: '30,80,140', fill2: '40,95,160', fillDark: '25,70,125', void: '15,50,95', edge: '220,235,255', mid: '200,220,250', mid2: '210,228,255', metal: '235,244,255', metalHi: '255,255,255', clip: '240,248,255', floor: '200,220,250', grid: '255,255,255', label: '170,200,235', accent: '255,255,255', accentDim: '120,150,190', warn: '255,150,130', ok: '150,255,190', glow: '200,225,255', glowHi: '230,242,255', core: '255,255,255' } } },
+  { id: 'cardboard', name: 'Cardboard', price: 1500, t: { blend: 'lighter', glow: 0.35, hot: [18, 38, 80, 42, 72], pile: [25, 40, 45, 52, 72], bg: { kind: 'none' },
+    c: { fill: '58,44,32', fill2: '72,55,39', fillDark: '47,36,26', void: '28,21,15', edge: '150,114,78', mid: '168,128,88', mid2: '188,148,104', metal: '220,190,150', metalHi: '246,228,200', clip: '236,212,172', floor: '110,84,58', grid: '170,128,84', label: '182,152,116', accent: '226,152,72', accentDim: '110,76,42', warn: '235,96,72', ok: '130,186,96', glow: '226,150,70', glowHi: '248,204,142', core: '255,242,222' } } },
+  { id: 'workshop', name: 'Workshop', price: 8000, t: { blend: 'lighter', glow: 0.55, hot: [32, 46, 70, 45, 76], pile: [60, 90, 15, 62, 80], bg: { kind: 'dust', hues: [40], sat: 50, light: 70, alpha: 0.1, count: 40 },
+    c: { fill: '48,56,46', fill2: '60,70,56', fillDark: '38,44,36', void: '22,26,21', edge: '96,108,86', mid: '120,134,104', mid2: '140,152,120', metal: '190,200,170', metalHi: '225,230,210', clip: '215,220,200', floor: '70,80,62', grid: '150,160,130', label: '150,156,136', accent: '212,166,74', accentDim: '90,72,40', warn: '230,110,80', ok: '120,190,100', glow: '212,150,60', glowHi: '235,200,130', core: '255,240,210' } } },
+  { id: 'terminal', name: 'Terminal', price: 40000, t: { blend: 'lighter', glow: 0.8, hot: [122, 138, 100, 38, 80], pile: [120, 140, 90, 50, 75], bg: { kind: 'ember', hues: [130], sat: 100, light: 55, alpha: 0.14, count: 60 },
+    c: { fill: '6,28,10', fill2: '10,40,16', fillDark: '4,20,8', void: '0,8,2', edge: '30,140,60', mid: '40,170,75', mid2: '60,200,95', metal: '120,255,150', metalHi: '200,255,210', clip: '150,255,170', floor: '20,90,40', grid: '57,255,106', label: '51,165,82', accent: '57,255,106', accentDim: '20,80,30', warn: '255,200,60', ok: '57,255,106', glow: '40,230,90', glowHi: '150,255,170', core: '230,255,235' } } },
+  { id: 'forge', name: 'Forge', price: 200000, t: { blend: 'lighter', glow: 1, hot: [18, 48, 100, 52, 86], pile: [205, 222, 70, 70, 88], bg: { kind: 'ember', hues: [35, 35, 215], sat: 90, light: 65, alpha: 0.12, count: 70, wash: 0.05 },
+    c: { fill: '26,34,54', fill2: '42,54,84', fillDark: '22,30,48', void: '13,19,32', edge: '90,115,170', mid: '74,97,145', mid2: '111,139,189', metal: '156,194,255', metalHi: '233,241,255', clip: '216,230,255', floor: '40,55,90', grid: '120,145,200', label: '125,139,166', accent: '255,180,84', accentDim: '90,70,48', warn: '255,138,122', ok: '63,168,107', glow: '255,160,60', glowHi: '255,210,150', core: '255,248,234' } } },
+  { id: 'neon', name: 'Neon Night', price: 1e6, t: { blend: 'lighter', glow: 1.25, hot: [300, 190, 100, 55, 80], pile: [180, 200, 100, 65, 85], bg: { kind: 'ember', hues: [300, 190], sat: 100, light: 65, alpha: 0.16, count: 90, wash: 0.06 },
+    c: { fill: '30,12,52', fill2: '44,18,74', fillDark: '22,8,40', void: '8,2,16', edge: '120,60,200', mid: '150,80,230', mid2: '170,110,255', metal: '61,245,255', metalHi: '200,255,255', clip: '170,250,255', floor: '80,30,140', grid: '200,120,255', label: '164,135,201', accent: '255,61,242', accentDim: '90,30,90', warn: '255,90,120', ok: '61,245,255', glow: '255,40,200', glowHi: '255,150,240', core: '255,240,255' } } },
+  { id: 'aurora', name: 'Aurora', price: 5e6, t: { blend: 'lighter', glow: 1.35, hot: [160, 280, 90, 55, 84], pile: [160, 280, 80, 70, 88], bg: { kind: 'ember', hues: [160, 280, 200], sat: 90, light: 70, alpha: 0.16, count: 110, wash: 0.05 },
+    c: { fill: '10,36,46', fill2: '14,50,62', fillDark: '8,28,36', void: '2,10,14', edge: '60,150,150', mid: '80,180,175', mid2: '110,210,200', metal: '160,240,255', metalHi: '230,255,255', clip: '200,255,245', floor: '30,90,100', grid: '108,255,210', label: '134,189,180', accent: '108,255,210', accentDim: '30,80,70', warn: '255,120,150', ok: '108,255,210', glow: '90,255,200', glowHi: '190,160,255', core: '240,255,252' } } },
+  { id: 'gold', name: 'Solar Gold', price: 1e8, t: { blend: 'lighter', glow: 1.5, hot: [36, 52, 100, 50, 90], pile: [40, 52, 90, 60, 85], bg: { kind: 'glitter', hues: [42, 48], sat: 100, light: 72, alpha: 0.5, count: 120, wash: 0.07 },
+    c: { fill: '34,26,14', fill2: '48,37,18', fillDark: '26,20,10', void: '10,7,3', edge: '150,118,50', mid: '190,150,70', mid2: '220,180,90', metal: '255,220,140', metalHi: '255,245,210', clip: '255,228,160', floor: '90,70,30', grid: '255,210,120', label: '187,164,118', accent: '255,211,107', accentDim: '90,70,30', warn: '255,120,90', ok: '255,211,107', glow: '255,190,60', glowHi: '255,235,170', core: '255,252,235' } } },
+  { id: 'singularity', name: 'Singularity', price: 1e9, t: { blend: 'lighter', glow: 1.7, rainbow: true, hot: [0, 0, 100, 60, 85], pile: [0, 360, 90, 70, 88], bg: { kind: 'stars', count: 220, wash: 0.05 },
+    c: { fill: '20,14,44', fill2: '30,22,64', fillDark: '14,10,32', void: '4,2,12', edge: '120,100,220', mid: '150,130,240', mid2: '180,160,255', metal: '200,220,255', metalHi: '255,255,255', clip: '230,235,255', floor: '60,40,120', grid: '180,160,255', label: '170,164,216', accent: '200,170,255', accentDim: '60,40,90', warn: '255,120,160', ok: '160,255,200', glow: '170,120,255', glowHi: '255,200,255', core: '255,255,255' } } },
+];
+let T = SKINS[5].t;
+const C = (role, a) => `rgba(${T.c[role]},${a === undefined ? 1 : a})`;
+function hotColor(n, a) {
+  n = clamp(n, 0, 1);
+  const [h0, h1, s, l0, l1] = T.hot;
+  const h = T.rainbow ? (performance.now() * 0.04 + n * 140) % 360 : lerp(h0, h1, n);
+  return `hsla(${h.toFixed(0)},${s}%,${lerp(l0, l1, n * n).toFixed(0)}%,${a})`;
+}
+function pileColor() {
+  const [h0, h1, s, l0, l1] = T.pile;
+  const h = T.rainbow ? (performance.now() * 0.04 + rand(0, 120)) % 360 : rand(h0, h1);
+  return `hsl(${h.toFixed(0)},${s}%,${rand(l0, l1).toFixed(0)}%)`;
+}
+
+/* =========================================================
+   Background layer, styled by the skin
+   ========================================================= */
+const motes = Array.from({ length: 220 }, () => ({ x: Math.random(), y: Math.random(), r: rand(0.6, 2.2), v: rand(0.004, 0.018), ph: rand(0, 6.28), k: Math.random() }));
+let shoot = null;
+function drawBg(dt, n) {
+  const ctx = cxBg, bg = T.bg;
+  ctx.clearRect(0, 0, W0, H0);
+  if (bg.kind === 'none') return;
+  if (bg.wash) {
+    const g = ctx.createRadialGradient(W0 * 0.5, H0 * 0.25, 0, W0 * 0.5, H0 * 0.25, Math.max(W0, H0) * 0.8);
+    g.addColorStop(0, C('glow', bg.wash * (1 + n * 0.8))); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W0, H0);
+  }
+  ctx.globalCompositeOperation = 'lighter';
+  const count = Math.min(bg.count || 60, motes.length);
+  if (bg.kind === 'stars') {
+    const t = performance.now() / 1000;
+    for (let i = 0; i < count; i++) {
+      const m = motes[i];
+      const x = ((m.x + t * 0.002 * (0.3 + m.k)) % 1) * W0, y = m.y * H0;
+      const a = 0.25 + 0.6 * Math.pow(0.5 + 0.5 * Math.sin(t * (0.6 + m.k * 2.4) + m.ph), 3);
+      const hue = (t * 20 + m.k * 360) % 360;
+      ctx.fillStyle = `hsla(${hue.toFixed(0)},80%,${m.k < 0.7 ? 92 : 75}%,${a})`;
+      ctx.beginPath(); ctx.arc(x, y, m.r * 0.7, 0, TAU); ctx.fill();
+      if (m.r > 1.9 && a > 0.6) { ctx.fillRect(x - 5, y - 0.4, 10, 0.8); ctx.fillRect(x - 0.4, y - 5, 0.8, 10); }
+    }
+    if (!shoot && Math.random() < dt * 0.25) shoot = { x: rand(0.1, 0.9) * W0, y: rand(0, 0.4) * H0, vx: rand(-700, -400), vy: rand(200, 350), life: 0.9 };
+    if (shoot) {
+      shoot.life -= dt; shoot.x += shoot.vx * dt; shoot.y += shoot.vy * dt;
+      const g = ctx.createLinearGradient(shoot.x, shoot.y, shoot.x - shoot.vx * 0.15, shoot.y - shoot.vy * 0.15);
+      g.addColorStop(0, `rgba(255,255,255,${Math.max(0, shoot.life)})`); g.addColorStop(1, 'rgba(160,140,255,0)');
+      ctx.strokeStyle = g; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(shoot.x, shoot.y); ctx.lineTo(shoot.x - shoot.vx * 0.15, shoot.y - shoot.vy * 0.15); ctx.stroke();
+      if (shoot.life <= 0) shoot = null;
+    }
+  } else {
+    const hues = bg.hues || [35];
+    for (let i = 0; i < count; i++) {
+      const m = motes[i];
+      const rising = bg.kind === 'ember';
+      m.y -= m.v * dt * (rising ? 0.6 + n : 0.15); m.ph += dt;
+      if (m.y < -0.02) { m.y = 1.02; m.x = Math.random(); }
+      const x = (m.x + Math.sin(m.ph * 0.4) * 0.01) * W0, y = m.y * H0;
+      const hue = hues[Math.floor(m.k * hues.length) % hues.length];
+      let a = bg.alpha * (1 + Math.sin(m.ph * 1.3)) * 0.6;
+      if (bg.kind === 'glitter') a = bg.alpha * Math.pow(0.5 + 0.5 * Math.sin(m.ph * (1 + m.k * 3)), 6);
+      ctx.fillStyle = `hsla(${hue},${bg.sat}%,${bg.light}%,${a})`;
+      ctx.beginPath(); ctx.arc(x, y, m.r * (bg.kind === 'glitter' ? 0.7 : 1), 0, TAU); ctx.fill();
+      if (bg.kind === 'glitter' && a > 0.25) { const s = 3 + m.r * 3; ctx.fillRect(x - s, y - 0.5, s * 2, 1); ctx.fillRect(x - 0.5, y - s, 1, s * 2); }
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+/* =========================================================
+   Content: upgrades (each capped) and machines (unlock in a chain)
+   ========================================================= */
+const BASE_RATE = 0.46;     // with the starting power average of 0.65, about 0.3 clips/s
+const UNLOCK_AT = 0.75;     // share of the previous machine's levels needed to build the next
+// Every upgrade: what it does in one line, and the stat it changes shown as "now → next".
+const xf = v => '×' + (v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : v.toFixed(0));
+const UP = {
+  gauge:  { name: 'Wire Gauge',      what: 'Thicker wire: every bend makes more clips.',             stat: 'Output',          fx: l => xf(Math.pow(1.35, l)),       base: 4,     growth: 1.55, max: 8 },
+  amp:    { name: 'Heavier Bob',     what: 'The bob swings harder, so the dynamo gives more power.', stat: 'Swing power',     fx: l => '+' + (0.15 * l).toFixed(2), base: 8,     growth: 1.6,  max: 6 },
+  speed:  { name: 'Shorter Arm',     what: 'Faster swings: the whole line runs faster.',             stat: 'Speed',           fx: l => xf(1 + 0.2 * l),             base: 16,    growth: 1.7,  max: 5 },
+  fspeed: { name: 'Forklift Motor',  what: 'A faster forklift, so the line waits less between crates.', stat: 'Forklift speed', fx: l => xf(1 + 0.35 * l),          base: 50,    growth: 1.6,  max: 5 },
+  bend:   { name: 'Extra Bender',    what: 'Adds a bending head: double the clips per bend.',         stat: 'Output',          fx: l => xf(Math.pow(2, l)),          base: 165,   growth: 3,    max: 3 },
+  sensor: { name: 'Pusher Sensor',   what: 'The piston pushes sooner, keeping the swing big. At max it pushes every swing.', stat: 'Pushes below', fx: l => l >= 5 ? 'every swing' : Math.round(pushThreshold(l) * 100) + '%', base: 500, growth: 1.8, max: 5 },
+  harm:   { name: 'Second Pendulum', what: 'A second, faster pendulum adds its own power.',           stat: 'Swing power',     fx: l => '+' + (0.25 * l).toFixed(2), base: 840,   growth: 1.8,  max: 4 },
+  fly:    { name: 'Flywheel',        what: 'The swing loses momentum more slowly.',                   stat: 'Swing lasts',     fx: l => xf(Math.pow(1.5, l)),        base: 620,   growth: 1.7,  max: 4 },
+  heat:   { name: 'Hotter Furnace',  what: 'Stronger wire while the furnace has steel.',              stat: 'Output when hot', fx: l => xf(1.5 * Math.pow(1.4, l)),  base: 4000,  growth: 1.9,  max: 5 },
+  dies:   { name: 'Fine Dies',       what: 'Draws wire faster while the furnace has steel.',          stat: 'Speed when hot',  fx: l => '+' + 15 * l + '%',          base: 6000,  growth: 1.95, max: 4 },
+  hsense: { name: 'Hopper Sensor',   what: 'Feeds the furnace sooner. At max it is always full.',     stat: 'Feeds below',     fx: l => l >= 4 ? 'always' : Math.round(100 * (0.2 + 0.2 * l)) + '%', base: 14000, growth: 1.8, max: 4 },
+  alloy:  { name: 'Alloy Scrap',     what: 'Better scrap makes better wire.',                         stat: 'Output',          fx: l => xf(Math.pow(1.3, l)),        base: 20000, growth: 1.75, max: 5 },
+  bigboil:{ name: 'Bigger Boiler',   what: 'More steam per vent: a bigger boost.',                    stat: 'Boost',           fx: l => xf(1.6 + 0.3 * l),           base: 7e4,   growth: 1.8,  max: 5 },
+  zone:   { name: 'Wide Gauge',      what: 'A wider green zone on the pressure gauge.',               stat: 'Green zone',      fx: l => Math.round(100 * (0.14 + 0.08 * l)) + '%', base: 8.4e4, growth: 2, max: 3 },
+  turbine:{ name: 'Steam Turbine',   what: 'Each boost lasts longer.',                                stat: 'Boost lasts',     fx: l => (12 + 4 * l) + 's',          base: 1.05e5, growth: 1.8, max: 4 },
+  precise:{ name: 'Governor Precision', what: 'The governor vents closer to the sweet spot.',          stat: 'Auto-vent boost', fx: l => Math.round(100 * (0.7 + 0.1 * l)) + '%', base: 2e5, growth: 2.2, max: 3 },
+  compound:{ name: 'Compound Engine', what: 'Spare steam drives a second engine.',                     stat: 'Output',          fx: l => xf(Math.pow(1.35, l)),       base: 2.6e5, growth: 1.75, max: 5 },
+  sales:  { name: 'Sales Team',      what: 'Reputation is worth more.',                               stat: 'Bonus at full rep.', fx: l => xf(1.8 + 0.4 * l),        base: 9e5,   growth: 1.8,  max: 5 },
+  loyal:  { name: 'Loyal Customers', what: 'Reputation fades more slowly.',                           stat: 'Fades over',      fx: l => Math.round(60 * Math.pow(1.35, l)) + 's', base: 1.08e6, growth: 1.8, max: 4 },
+  trucks: { name: 'Truck Fleet',     what: 'The next truck arrives sooner.',                          stat: 'Truck back in',   fx: l => (16 - 2.5 * l).toFixed(1) + 's', base: 1.35e6, growth: 2, max: 3 },
+  shift:  { name: 'Night Shift',     what: 'The dock never closes.',                                  stat: 'Output',          fx: l => xf(Math.pow(1.3, l)),        base: 6.3e6, growth: 1.75, max: 5 },
+  express:{ name: 'Express Routes',  what: 'Each delivery earns more reputation.',                    stat: 'Rep. per truck',  fx: l => '+' + (50 + 15 * l) + '%',   base: 8.8e6, growth: 1.9,  max: 4 },
+  neural: { name: 'Neural Net',      what: 'The brain fine-tunes every machine.',                     stat: 'Output',          fx: l => xf(Math.pow(1.5, l)),        base: 3.2e7, growth: 1.75, max: 5 },
+  overdrive:{ name: 'Overdrive',     what: 'Each overclock lasts longer.',                            stat: 'Overclock lasts', fx: l => (12 + 4 * l) + 's',          base: 4.2e7, growth: 1.8,  max: 4 },
+  autonomy:{ name: 'Autonomy',       what: 'The core charges faster. At max it overclocks by itself.', stat: 'Charge time',    fx: l => Math.round(40 * Math.pow(0.8, l)) + 's' + (l >= 3 ? ', auto' : ''), base: 6.4e7, growth: 2.2, max: 3 },
+};
+// Auto-Pusher fires when momentum is below this; at max level it fires on every swing
+const pushThreshold = l => l >= 5 ? 9 : 0.25 + 0.15 * l;
+// tutorial steps: el = a button id or 'up:<upgrade id>', pt = a spot on the factory floor
+const MACHINES = [
+  { id: 'bender', name: 'Bender', cost: 0, ups: ['gauge', 'amp', 'speed'],
+    desc: 'Bends wire into clips, powered by the pendulum dynamo.',
+    tut: [{ t: 'The pendulum powers the bender. Power peaks each time the bob swings through the bottom.', pt: 'pendulum' },
+          { t: 'The swing slowly fades. Click Push (or the pendulum) to kick it back to 100%.', el: 'push' },
+          { t: 'Clips fill the crate. Ship it when it is full, and spend clips on the upgrades.', el: 'ship' }] },
+  { id: 'forklift', name: 'Forklift', cost: 100, ups: ['fspeed', 'bend'],
+    desc: 'Swaps full crates for empty ones, so you no longer ship by hand.',
+    tut: [{ t: 'The forklift now ships every full crate for you.', pt: 'forklift' },
+          { t: 'Forklift Motor makes swaps quicker, so the line waits less.', el: 'up:fspeed' },
+          { t: 'Extra Bender doubles output with each level.', el: 'up:bend' }] },
+  { id: 'pusher', name: 'Auto-Pusher', cost: 1000, ups: ['sensor', 'harm', 'fly'],
+    desc: 'A piston that kicks the pendulum when its swing gets small.',
+    tut: [{ t: 'The piston waits at the left and kicks the bob as it turns back.', pt: 'pusher' },
+          { t: 'Pusher Sensor makes it push sooner. At max it pushes on every swing.', el: 'up:sensor' },
+          { t: 'You no longer need to push by hand.', el: 'push' }] },
+  { id: 'furnace', name: 'Wire Furnace', cost: 8000, ups: ['heat', 'dies'],
+    desc: 'Melts scrap into better wire: output ×1.5 while it has steel.',
+    tut: [{ t: 'The furnace makes better wire: output ×1.5 while it has steel.', pt: 'furnace' },
+          { t: 'Steel burns down. Click Shovel steel (or the furnace) to add more.', el: 'shovel' },
+          { t: 'When the gauge says COLD, the bonus is gone. Keep it fed.', pt: 'furnace' }] },
+  { id: 'hopper', name: 'Scrap Hopper', cost: 28000, ups: ['hsense', 'alloy'],
+    desc: 'A bucket elevator lifts scrap into a hopper that feeds the furnace.',
+    tut: [{ t: 'The bucket elevator now feeds the furnace. No more shoveling.', pt: 'hopper' },
+          { t: 'Hopper Sensor feeds it sooner. At max the furnace is always full.', el: 'up:hsense' },
+          { t: 'Alloy Scrap is a straight output boost.', el: 'up:alloy' }] },
+  { id: 'boiler', name: 'Steam Boiler', cost: 140000, ups: ['bigboil', 'zone', 'turbine'],
+    desc: 'Builds steam in the basement. Vent it in the green zone for a power boost.',
+    tut: [{ t: 'The boiler builds pressure. Watch the needle on its gauge.', pt: 'boiler' },
+          { t: 'Click Vent steam (or the boiler) while the needle is in the green zone.', el: 'vent' },
+          { t: 'Too early gives a weak boost. Too late and the safety valve pops: no boost.', el: 'vent' }] },
+  { id: 'governor', name: 'Watt Governor', cost: 400000, ups: ['precise', 'compound'],
+    desc: 'Spinning balls rise with the pressure and vent the boiler for you.',
+    tut: [{ t: 'The governor now vents the boiler on its own.', pt: 'governor' },
+          { t: 'Governor Precision makes its boosts as strong as a perfect vent.', el: 'up:precise' },
+          { t: 'Compound Engine is a straight output boost.', el: 'up:compound' }] },
+  { id: 'dock', name: 'Loading Dock', cost: 1.8e6, ups: ['sales', 'loyal', 'trucks'],
+    desc: 'Crates go onto a truck. Each delivery builds reputation, which boosts output.',
+    tut: [{ t: 'Shipped crates are loaded onto the truck, three per trip.', pt: 'dock' },
+          { t: 'When the truck is full, click Dispatch truck (or the truck).', el: 'dispatch' },
+          { t: 'Reputation boosts output but fades. Keep the trucks rolling.', el: 'dispatch' }] },
+  { id: 'tower', name: 'Dispatch Tower', cost: 1.26e7, ups: ['shift', 'express'],
+    desc: 'A dispatcher radios full trucks out for you.',
+    tut: [{ t: 'The tower now sends every full truck out.', pt: 'tower' },
+          { t: 'Night Shift is a straight output boost.', el: 'up:shift' },
+          { t: 'Express Routes earn more reputation per truck.', el: 'up:express' }] },
+  { id: 'brain', name: 'Factory Brain', cost: 6.4e7, ups: ['neural', 'overdrive', 'autonomy'],
+    desc: 'An AI core on the roof. When charged, overclock it to triple output for a while.',
+    tut: [{ t: 'The core charges up over time. Its rings fill as it charges.', pt: 'brain' },
+          { t: 'When it is charged, click Overclock (or the core): output ×3.', el: 'ocb' },
+          { t: 'Autonomy charges it faster. At max it overclocks by itself.', el: 'up:autonomy' }] },
+];
+
+const freshState = () => ({
+  clips: 0, peak: 0, made: 0, phase: 0, crates: 0, momentum: 1, steel: 1,
+  pressure: 0, boost: 0, boostQ: 0, rep: 0, charge: 0, oc: 0,
+  truck: { n: 0, away: 0, pending: 0 },
+  crate: { fill: 0, cap: 20 },
+  skins: { owned: [true, false, false, false, false, false, false, false, false, false], active: 0 },
+  built: { bender: true, forklift: false, pusher: false, furnace: false, hopper: false, boiler: false, governor: false, dock: false, tower: false, brain: false },
+  lv: Object.fromEntries(Object.keys(UP).map(k => [k, 0])),
+  tut: {}, showMaxed: false, fold: {},
+});
+let state = freshState();
+// pendulum phase: the bob swings at half the signal tempo, so power peaks twice per swing,
+// when the bob passes the bottom (fastest), and dips at both turning points (slowest)
+const PHASE_K = 1.5; // signal tempo; the pendulum swings at half of it
+const psiOf = ph => (ph + Math.PI / 2) / 2;
+let ph2Off = 0; // keeps the second pendulum's phase continuous when a push shifts the main phase
+// A push is an instant kick: the bob stays where it is, only its speed jumps, and momentum is back to 100%.
+// The power (the bob's speed) jumps with it, which is exactly what a real shove does.
+function impulse() {
+  const m0 = state.momentum;
+  if (m0 >= 0.999) { state.momentum = 1; return; }
+  const ps = psiOf(state.phase), c = Math.cos(ps) * m0;   // same position, at full amplitude
+  const dir = Math.sin(ps) <= 0 ? -1 : 1;                  // keep the swing's direction (-1: moving right)
+  let to = Math.atan2(dir * Math.sqrt(Math.max(0, 1 - c * c)), c);
+  to += Math.round((ps - to) / TAU) * TAU;
+  const dTh = 2 * (to - ps);
+  state.phase += dTh; ph2Off -= 2.7 * dTh;
+  state.momentum = 1;
+}
+// the furnace only helps while it has steel to melt; the bonus fades in and out smoothly through sp
+const furnaceHot = () => state.built.furnace && state.steel > 0;
+const STEEL_BURN = 50;     // seconds for a full furnace to burn through its steel
+const SHOVEL = 0.2;        // steel added per shovelful
+// ---- steam: pressure builds, vent it inside the green zone for a boost ----
+const zoneOf = () => { const h = 0.07 + 0.04 * state.lv.zone; return [0.8 - h, Math.min(0.99, 0.8 + h)]; };
+const boostSize = () => 0.6 + 0.3 * state.lv.bigboil;             // extra output at a perfect vent
+const boostLen = () => 12 + 4 * state.lv.turbine;
+function vent(auto) {
+  if (!state.built.boiler || state.pressure < 0.12) return false;
+  const [lo] = zoneOf();
+  const q = auto ? 0.7 + 0.1 * state.lv.precise : state.pressure >= lo ? 1 : 0.5 * state.pressure / lo;
+  state.boostQ = state.boost > 0 ? Math.max(state.boostQ, q) : q;
+  state.boost = boostLen();
+  state.pressure = 0;
+  factory.vented(q, auto);
+  return true;
+}
+// ---- dock: three crates per truck, a delivery adds reputation, reputation fades ----
+const TRUCK_CAP = 3;
+const repFade = () => 60 * Math.pow(1.35, state.lv.loyal);
+const repBonus = () => 0.8 + 0.4 * state.lv.sales;                 // extra output at full reputation
+const truckBack = () => 16 - 2.5 * state.lv.trucks;
+function dockCrate() {
+  const tr = state.truck;
+  if (tr.away <= 0 && tr.n < TRUCK_CAP) tr.n++; else tr.pending++;
+}
+function dispatch(auto) {
+  const tr = state.truck;
+  if (!state.built.dock || tr.away > 0 || tr.n < TRUCK_CAP) return false;
+  state.rep = Math.min(1, state.rep + 0.5 + 0.15 * state.lv.express);
+  tr.n = 0; tr.away = truckBack();
+  factory.truckGo(auto);
+  return true;
+}
+// ---- brain: charges up, an overclock triples output for a while ----
+const chargeTime = () => 40 * Math.pow(0.8, state.lv.autonomy);
+const ocLen = () => 12 + 4 * state.lv.overdrive;
+function overclock(auto) {
+  if (!state.built.brain || state.oc > 0 || state.charge < 1) return false;
+  state.charge = 0; state.oc = ocLen();
+  factory.overclocked(auto);
+  return true;
+}
+function tickMachines(dt) {
+  if (state.built.furnace) {
+    state.steel = Math.max(0, state.steel - dt / STEEL_BURN);
+    if (state.built.hopper && state.steel < Math.min(0.97, 0.2 + 0.2 * state.lv.hsense)) factory.hopperFeed();
+  }
+  if (state.built.boiler) {
+    state.boost = Math.max(0, state.boost - dt);
+    state.pressure += dt / 8;
+    const [lo] = zoneOf();
+    if (state.built.governor && state.pressure >= lo + 0.02) vent(true);
+    if (state.pressure >= 1) { state.pressure = 0.3; factory.valvePop(); }
+  }
+  if (state.built.dock) {
+    state.rep = Math.max(0, state.rep - dt / repFade());
+    const tr = state.truck;
+    if (tr.away > 0) {
+      tr.away -= dt;
+      if (tr.away <= 0) { tr.away = 0; const k = Math.min(TRUCK_CAP, tr.pending); tr.n = k; tr.pending -= k; }
+    } else if (state.built.tower && tr.n >= TRUCK_CAP) dispatch(true);
+  }
+  if (state.built.brain) {
+    if (state.oc > 0) state.oc = Math.max(0, state.oc - dt);
+    else {
+      state.charge = Math.min(1, state.charge + dt / chargeTime());
+      if (state.charge >= 1 && state.lv.autonomy >= 3) overclock(true);
+    }
+  }
+}
+const upCost = id => Math.ceil(UP[id].base * Math.pow(UP[id].growth, state.lv[id]));
+const progressOf = m => { let a = 0, b = 0; for (const id of m.ups) { a += state.lv[id]; b += UP[id].max; } return [a, b]; };
+const unlockable = i => i === 0 || (state.built[MACHINES[i - 1].id] && progressOf(MACHINES[i - 1])[0] >= Math.ceil(progressOf(MACHINES[i - 1])[1] * UNLOCK_AT));
+
+const target = () => ({
+  G: Math.pow(1.35, state.lv.gauge) * (furnaceHot() ? 1.5 * Math.pow(1.4, state.lv.heat) : 1)
+    * Math.pow(1.3, state.lv.alloy) * Math.pow(1.35, state.lv.compound) * Math.pow(1.3, state.lv.shift) * Math.pow(1.5, state.lv.neural),
+  // timed bonuses: steam boost, reputation, overclock
+  K: (state.boost > 0 ? 1 + boostSize() * state.boostQ : 1) * (1 + state.rep * repBonus()) * (state.oc > 0 ? 3 : 1),
+  A: 0.4 + 0.15 * state.lv.amp,
+  w: 1 + 0.2 * state.lv.speed + (furnaceHot() ? 0.15 * state.lv.dies : 0),
+  B: 0.25 * state.lv.harm,
+  M: Math.pow(2, state.lv.bend),
+});
+let sp = target(); // smoothed params: upgrades morph in instead of jumping
+// Power = floor + waves scaled by the pendulum's momentum. Waves never dip below the
+// floor, so every Heavier Bob or Second Pendulum level raises the average.
+const signalAt = (th, p, m) => 0.25 + m * (p.A * (1 + Math.sin(th)) + p.B * (1 + Math.sin(2.7 * th + 1 + ph2Off)));
+const peakOf = p => 0.25 + 2 * p.A + 2 * p.B;
+const meanOf = (p, m) => 0.25 + m * (p.A + p.B);
+const momentumTau = () => 80 * Math.pow(1.5, state.lv.fly);
+function newCap() {
+  // crates grow with output so one always takes ~25 s to fill at full swing
+  const r = BASE_RATE * sp.G * sp.M * sp.w * sp.K * meanOf(sp, 1) * 25;
+  if (r <= 20) return 20;
+  const e = Math.pow(10, Math.floor(Math.log10(r)) - 1);
+  return Math.round(r / e) * e;
+}
+
+/* =========================================================
+   Sound (off by default, starts from the toggle click)
+   ========================================================= */
+let ac = null, master = null, soundOn = false;
+const lastPlay = {};
+function initAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  ac = new AC();
+  master = ac.createGain(); master.gain.value = 0.4;
+  const comp = ac.createDynamicsCompressor();
+  master.connect(comp); comp.connect(ac.destination);
+}
+function tone(freq, dur, type, vol, delay) {
+  if (!soundOn || !ac) return;
+  const t0 = ac.currentTime + (delay || 0);
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(master);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+function throttled(key, ms) { const now = performance.now(); if (now - (lastPlay[key] || 0) < ms) return false; lastPlay[key] = now; return true; }
+const sfx = {
+  tick() { if (throttled('tick', 60)) tone(rand(2200, 3200), 0.05, 'sine', 0.025); },
+  form() { if (throttled('form', 90)) tone(rand(880, 990), 0.12, 'triangle', 0.035); },
+  blip(n) { if (throttled('blip', 350)) tone(330 * Math.pow(2, n), 0.5, 'sine', 0.03); },
+  buy() { tone(659, 0.3, 'sine', 0.12); tone(988, 0.45, 'sine', 0.09, 0.07); tone(1319, 0.6, 'sine', 0.05, 0.14); },
+  build() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.7, 'sine', 0.09, i * 0.09)); },
+  crate() { tone(98, 0.5, 'triangle', 0.18); tone(784, 0.5, 'sine', 0.06, 0.05); tone(1175, 0.7, 'sine', 0.04, 0.12); },
+  push() { tone(147, 0.45, 'triangle', 0.16); tone(294, 0.35, 'sine', 0.05, 0.03); },
+  thunk() { if (throttled('thunk', 120)) tone(180, 0.15, 'square', 0.03); },
+};
+
+/* =========================================================
+   DOM: header, actions, machines
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const elClips = $('clips'), elRate = $('rate'), elPerMin = $('perMin'), elSig = $('sig'), elMade = $('made'), elCrates = $('crates'), elSound = $('sound');
+const elShovel = $('shovel'), elShovelSub = $('shovelSub'), elSfill = $('sfill');
+const elVent = $('vent'), elVentSub = $('ventSub'), elVfill = $('vfill'), elVzone = $('vzone');
+const elDisp = $('dispatch'), elDispSub = $('dispSub'), elDfill = $('dfill'), elOc = $('ocb'), elOcSub = $('ocSub'), elOfill = $('ofill');
+const elPush = $('push'), elPushSub = $('pushSub'), elEfill = $('efill'), elShip = $('ship'), elShipSub = $('shipSub');
+const mUI = {}, upUI = {};
+for (const m of MACHINES) {
+  const card = document.createElement('section');
+  card.className = 'card mcard';
+  card.innerHTML = `<div class="mhead" role="button" tabindex="0"><span class="mname"><span class="chev" aria-hidden="true"></span>${m.name}</span>
+      <span class="mprog"><span class="ptext"></span><span class="track"><span class="fill"></span></span></span></div>
+    <div class="mdesc">${m.desc}</div>
+    <div class="locked"></div>
+    <button class="up build" type="button"><span><span class="name">Build ${m.name}</span></span><span class="cost"></span><span class="bar"></span></button>
+    <div class="ups"></div>`;
+  const ui = { card, ptext: card.querySelector('.ptext'), fill: card.querySelector('.fill'), locked: card.querySelector('.locked'),
+    build: card.querySelector('.build'), bcost: card.querySelector('.build .cost'), bbar: card.querySelector('.build .bar'), ups: card.querySelector('.ups') };
+  ui.build.addEventListener('click', () => buildMachine(m));
+  const head = card.querySelector('.mhead');
+  const toggleFold = () => { if (!state.built[m.id]) return; state.fold[m.id] = !card.classList.contains('collapsed'); refreshUI(); };
+  head.addEventListener('click', toggleFold);
+  head.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleFold(); } });
+  for (const id of m.ups) {
+    const u = UP[id];
+    const b = document.createElement('button');
+    b.className = 'up'; b.type = 'button';
+    b.innerHTML = `<div class="row"><span class="name">${u.name}</span><span class="lvl"></span></div>
+      <div class="desc">${u.what}</div>
+      <div class="row"><span class="eff"></span><span class="cost"></span></div><span class="bar"></span>`;
+    b.addEventListener('click', () => buyUp(id));
+    ui.ups.appendChild(b);
+    upUI[id] = { b, lvl: b.querySelector('.lvl'), eff: b.querySelector('.eff'), cost: b.querySelector('.cost'), bar: b.querySelector('.bar') };
+  }
+  $('machines').appendChild(card);
+  mUI[m.id] = ui;
+}
+const elSoon = document.createElement('div');
+elSoon.className = 'soon'; elSoon.textContent = 'All ten machines built. The last skins are yours to chase.';
+$('machines').appendChild(elSoon);
+
+function refreshUI() {
+  let shownLocked = false;
+  MACHINES.forEach((m, i) => {
+    const ui = mUI[m.id], built = state.built[m.id];
+    const [a, b] = progressOf(m);
+    const can = unlockable(i);
+    // show built machines, the next buildable one, and one locked teaser
+    const visible = built || can || !shownLocked;
+    if (!built && !can) shownLocked = true;
+    ui.card.hidden = !visible;
+    if (!visible) return;
+    setHTML(ui.ptext, built ? cells(`Lv ${a} / ${b}`) : '');
+    ui.fill.style.width = built ? (a / b * 100).toFixed(1) + '%' : '0%';
+    ui.card.querySelector('.track').style.display = built ? '' : 'none';
+    ui.card.classList.toggle('maxed', built && a === b);
+    // a machine folds away once maxed, unless you open it; any machine can be folded or opened by its header
+    const fold = state.fold[m.id], collapsed = built && (fold === undefined ? a === b && !state.showMaxed : fold);
+    ui.card.classList.toggle('collapsed', collapsed);
+    ui.card.classList.toggle('foldable', built);
+    ui.card.querySelector('.mhead').setAttribute('aria-expanded', String(!collapsed));
+    ui.ups.hidden = !built;
+    ui.build.hidden = built || !can;
+    ui.locked.hidden = built || can;
+    if (!built && !can) {
+      const prev = MACHINES[i - 1], [pa, pb] = progressOf(prev);
+      ui.locked.innerHTML = cells(state.built[prev.id]
+        ? `Unlocks when ${prev.name} reaches ${Math.ceil(pb * UNLOCK_AT)} of ${pb} upgrade levels (now ${pa}).`
+        : `Unlocks after ${prev.name}.`);
+    }
+    if (!built && can) {
+      const affordable = state.clips >= m.cost;
+      setHTML(ui.bcost, cells(fmtInt(m.cost)));
+      ui.bbar.style.width = (clamp(state.clips / m.cost, 0, 1) * 100).toFixed(1) + '%';
+      ui.build.classList.toggle('can', affordable);
+      ui.build.setAttribute('aria-disabled', affordable ? 'false' : 'true');
+    }
+    if (built) for (const id of m.ups) {
+      const r = upUI[id], l = state.lv[id], max = l >= UP[id].max, c = upCost(id), afford = !max && state.clips >= c;
+      setHTML(r.lvl, cells(`Lv ${l} / ${UP[id].max}`));
+      const u = UP[id];
+      setHTML(r.eff, `<span class="st">${u.stat}</span> ${cells(u.fx(l))}` + (max ? '' : ` <span class="ar">→</span> ${cells(u.fx(l + 1))}`));
+      r.b.hidden = max && !state.showMaxed && state.fold[m.id] !== false;
+      setHTML(r.cost, max ? 'MAX' : cells(fmtInt(c)));
+      r.bar.style.width = max ? '0%' : (clamp(state.clips / c, 0, 1) * 100).toFixed(1) + '%';
+      r.b.classList.toggle('can', afford);
+      r.b.classList.toggle('max', max);
+      r.b.setAttribute('aria-disabled', afford ? 'false' : 'true');
+    }
+  });
+  elSoon.hidden = !MACHINES.every(m => state.built[m.id]);
+  refreshSkins();
+
+  // action buttons
+  const m = state.momentum;
+  const thr = pushThreshold(state.lv.sensor);
+  setHTML(elPushSub, `Momentum ${pct(m)}` + (state.built.pusher ? (thr > 1 ? ' · auto' : ` · auto below ${cells(pctOf(thr))}`) : ''));
+  elEfill.style.width = (m * 100).toFixed(1) + '%';
+  elEfill.classList.toggle('low', m < 0.35);
+  elEfill.classList.toggle('mid', m >= 0.35 && m < 0.6);
+  elShovel.hidden = !state.built.furnace;
+  if (state.built.furnace) {
+    const st = state.steel;
+    setHTML(elShovelSub, (st > 0 ? `Steel ${cells(pctOf(st))}` : 'Furnace cold') + (state.built.hopper ? ' · auto' : ''));
+    elShovel.classList.toggle('auto', state.built.hopper);
+    elSfill.style.width = (st * 100).toFixed(1) + '%';
+    elSfill.classList.toggle('low', st < 0.25);
+    elSfill.classList.toggle('mid', st >= 0.25 && st < 0.5);
+    elShovel.classList.toggle('alert', st < 0.15 && !state.built.hopper);
+  }
+  elPush.classList.toggle('alert', !state.built.pusher && m < 0.45);
+  elPush.classList.toggle('auto', state.built.pusher);
+  const full = factory.isFull();
+  const capTxt = fmtInt(state.crate.cap);
+  setHTML(elShipSub, `${slot(fmtInt(state.crate.fill), ghostOf(capTxt))} / ${cells(capTxt)}` + (state.built.forklift ? ' · auto' : ''));
+  elShip.classList.toggle('alert', full && !state.built.forklift && factory.canShip());
+  // steam
+  elVent.hidden = !state.built.boiler;
+  if (state.built.boiler) {
+    const [lo, hi] = zoneOf(), pr = state.pressure, inZ = pr >= lo && pr <= hi, auto = state.built.governor;
+    setHTML(elVentSub, `Pressure ${pct(Math.min(1, pr))}` + (state.boost > 0 ? ` · boost ${slot(Math.ceil(state.boost) + 's', '88s')}` : '') + (auto ? ' · auto' : ''));
+    elVfill.style.width = (Math.min(1, pr) * 100).toFixed(1) + '%';
+    elVzone.style.left = (lo * 100).toFixed(1) + '%'; elVzone.style.width = ((hi - lo) * 100).toFixed(1) + '%';
+    elVent.classList.toggle('alert', inZ && !auto);
+    elVent.classList.toggle('auto', auto);
+  }
+  // dock
+  elDisp.hidden = !state.built.dock;
+  if (state.built.dock) {
+    const tr = state.truck, auto = state.built.tower, ready = tr.away <= 0 && tr.n >= TRUCK_CAP;
+    setHTML(elDispSub, (tr.away > 0 ? `Back in ${slot(Math.ceil(tr.away) + 's', '88s')}` : `Truck ${cells(tr.n)} / ${TRUCK_CAP}`) + ` · rep. ${pct(state.rep)}` + (auto ? ' · auto' : ''));
+    elDfill.style.width = (state.rep * 100).toFixed(1) + '%';
+    elDfill.classList.toggle('low', state.rep < 0.2); elDfill.classList.toggle('mid', state.rep >= 0.2 && state.rep < 0.5);
+    elDisp.classList.toggle('alert', ready && !auto);
+    elDisp.classList.toggle('auto', auto);
+  }
+  // brain
+  elOc.hidden = !state.built.brain;
+  if (state.built.brain) {
+    const auto = state.lv.autonomy >= 3, on = state.oc > 0;
+    setHTML(elOcSub, on ? `Output ×3 · ${slot(Math.ceil(state.oc) + 's', '88s')} left` : `Charge ${pct(state.charge)}` + (auto ? ' · auto' : ''));
+    elOfill.style.width = ((on ? state.oc / ocLen() : state.charge) * 100).toFixed(1) + '%';
+    elOc.classList.toggle('alert', !on && state.charge >= 1 && !auto);
+    elOc.classList.toggle('auto', auto);
+  }
+  elShip.classList.toggle('auto', state.built.forklift);
+  elShip.setAttribute('aria-disabled', factory.canShip() ? 'false' : 'true');
+}
+function pop(b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+function buyUp(id) {
+  if (state.lv[id] >= UP[id].max) return;
+  const c = upCost(id);
+  if (state.clips < c) return;
+  state.clips -= c; state.lv[id]++;
+  pop(upUI[id].b);
+  curveFx.purchase();
+  sfx.buy();
+  refreshUI();
+}
+function buildMachine(m) {
+  const i = MACHINES.indexOf(m);
+  if (state.built[m.id] || !unlockable(i) || state.clips < m.cost) return;
+  state.clips -= m.cost; state.built[m.id] = true;
+  factory.built(m.id);
+  queueTut(m.id);
+  curveFx.purchase();
+  sfx.build();
+  refreshUI();
+}
+elPush.addEventListener('click', () => factory.push(false));
+elShip.addEventListener('click', () => factory.manualShip());
+elShovel.addEventListener('click', () => factory.shovel());
+elVent.addEventListener('click', () => vent(false));
+elDisp.addEventListener('click', () => dispatch(false));
+elOc.addEventListener('click', () => overclock(false));
+$('showMaxed').addEventListener('change', e => { state.showMaxed = e.target.checked; state.fold = {}; refreshUI(); });
+
+// ---- tutorials: up to three steps for each new machine ----
+const elTut = $('tut'), elTutText = $('tutText'), elTutStep = $('tutStep'), elTutNext = $('tutNext');
+const tutQ = []; let tutCur = null, tutIdx = 0, tutHL = null;
+const wide = () => window.matchMedia('(min-width:1101px)').matches;
+function showTut() {
+  if (tutHL) { tutHL.classList.remove('tut-hl'); tutHL = null; }
+  factory.setTut(null);
+  if (!tutCur) { tutCur = tutQ.shift() || null; tutIdx = 0; }
+  if (!tutCur) { elTut.hidden = true; return; }
+  const m = MACHINES.find(x => x.id === tutCur), st = m.tut[tutIdx];
+  elTut.hidden = false;
+  elTutStep.textContent = `${m.name} · ${tutIdx + 1} of ${m.tut.length}`;
+  elTutText.textContent = st.t;
+  elTutNext.textContent = tutIdx + 1 < m.tut.length ? 'Next' : 'Got it';
+  if (st.pt) factory.setTut(st.pt);
+  const el = st.el ? (st.el.startsWith('up:') ? upUI[st.el.slice(3)].b : $(st.el)) : null;
+  if (el) { el.classList.add('tut-hl'); tutHL = el; if (wide() && el.closest('#side')) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+}
+function tutDone() { if (tutCur) state.tut[tutCur] = true; tutCur = null; showTut(); }
+elTutNext.addEventListener('click', () => { const m = MACHINES.find(x => x.id === tutCur); if (!m || ++tutIdx >= m.tut.length) tutDone(); else showTut(); });
+$('tutSkip').addEventListener('click', tutDone);
+function queueTut(id) { if (state.tut[id] || tutQ.includes(id) || tutCur === id) return; tutQ.push(id); if (!tutCur) showTut(); }
+elSound.addEventListener('click', () => {
+  if (!ac) initAudio();
+  soundOn = !soundOn;
+  if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+  elSound.textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
+  elSound.classList.toggle('on', soundOn);
+  elSound.setAttribute('aria-pressed', String(soundOn));
+  if (soundOn) tone(880, 0.25, 'sine', 0.06);
+});
+const elReset = $('reset');
+let resetTimer = 0;
+elReset.addEventListener('click', () => {
+  if (!elReset.classList.contains('armed')) {
+    elReset.classList.add('armed'); elReset.textContent = 'Click again to reset';
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(() => { elReset.classList.remove('armed'); elReset.textContent = 'Reset'; }, 3000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  elReset.classList.remove('armed'); elReset.textContent = 'Reset';
+  const seen = state.tut, showMaxed = state.showMaxed;
+  state = freshState();
+  state.tut = seen; state.showMaxed = showMaxed;   // tutorials you have read stay read
+  ph2Off = 0;
+  sp = target();
+  applySkin();
+  lastDigits = 0; avgInit = false;
+  factory.clearAll();
+  curveFx.clear();
+  refreshUI();
+});
+
+/* =========================================================
+   Skin track (left): prices, buy, equip
+   ========================================================= */
+const elSkName = $('skName'), elSkFill = $('skFill'), elSkTrack = $('skTrack');
+const skNodes = [];
+SKINS.forEach((s, i) => {
+  const b = document.createElement('button');
+  b.className = 'sk-node'; b.type = 'button';
+  b.innerHTML = `<span class="sk-dot">${i + 1}</span><span class="sk-price">${i === 0 ? 'free' : shortNum(fmtInt(s.price))}</span>`;
+  b.addEventListener('click', () => skinClick(i));
+  elSkTrack.appendChild(b);
+  skNodes.push(b);
+});
+const activeSkin = () => state.skins.active;
+function applySkin() {
+  const i = clamp(activeSkin() | 0, 0, SKINS.length - 1);
+  T = SKINS[i].t;
+  document.documentElement.dataset.skin = SKINS[i].id;
+  elSkName.textContent = `${i + 1}/10 · ${SKINS[i].name}`;
+}
+function skinClick(i) {
+  if (state.skins.owned[i]) { state.skins.active = i; applySkin(); refreshSkins(); return; }
+  // buy in order: only the next skin after the ones you own
+  const next = state.skins.owned.indexOf(false);
+  if (i !== next || state.clips < SKINS[i].price) return;
+  state.clips -= SKINS[i].price;
+  state.skins.owned[i] = true;
+  state.skins.active = i;
+  applySkin();
+  curveFx.purchase();
+  sfx.build();
+  refreshSkins();
+}
+function refreshSkins() {
+  // fill follows the most clips you have ever held at once, log-scaled between prices:
+  // spending never moves it down, and only earning a new record moves it up
+  let pos = 0;
+  const v = Math.max(state.peak || 0, state.clips);
+  for (let i = 1; i < SKINS.length; i++) {
+    if (v >= SKINS[i].price) { pos = i; continue; }
+    const lo = Math.max(SKINS[i - 1].price, 1);
+    pos = i - 1 + (v <= lo ? 0 : clamp(Math.log(v / lo) / Math.log(SKINS[i].price / lo), 0, 1));
+    break;
+  }
+  const pct = (pos / (SKINS.length - 1) * 100).toFixed(2) + '%';
+  if (window.matchMedia('(max-width:760px)').matches) { elSkFill.style.width = pct; elSkFill.style.height = ''; }
+  else { elSkFill.style.height = pct; elSkFill.style.width = ''; }
+  const next = state.skins.owned.indexOf(false), act = activeSkin();
+  skNodes.forEach((b, i) => {
+    const owned = state.skins.owned[i];
+    const afford = i === next && state.clips >= SKINS[i].price;
+    b.classList.toggle('owned', owned);
+    b.classList.toggle('active', i === act);
+    b.classList.toggle('afford', afford);
+    b.classList.toggle('locked', !owned && !afford);
+    b.title = `${SKINS[i].name} · ` + (owned ? (i === act ? 'equipped' : 'click to equip') : afford ? `buy for ${fmtInt(SKINS[i].price)} clips` : `${fmtInt(SKINS[i].price)} clips`);
+    b.setAttribute('aria-label', b.title);
+  });
+}
+
+/* =========================================================
+   Canvas setup
+   ========================================================= */
+const cvBg = $('bg'), cxBg = cvBg.getContext('2d');
+const cv1 = $('curve'), cx1 = cv1.getContext('2d');
+const cv2 = $('line'), cx2 = cv2.getContext('2d');
+let DPR = 1, W0 = 0, H0 = 0, W1 = 0, H1 = 0, W2 = 0, H2 = 0;
+function fit(cv, cx) {
+  const w = cv.clientWidth, h = cv.clientHeight;
+  cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  return [w, h];
+}
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  [W0, H0] = fit(cvBg, cxBg);
+  [W1, H1] = fit(cv1, cx1);
+  [W2, H2] = fit(cv2, cx2);
+}
+window.addEventListener('resize', resize);
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+}
+
+/* =========================================================
+   Dynamo output curve
+   ========================================================= */
+const curveFx = (() => {
+  const hist = [], sparks = [], rings = [], texts = [];
+  let simT = 0, ymax = peakOf(sp) * 1.12, flash = 0, prevSig = null, prevD = 0, waveGain = 0, emitAcc = 0;
+  let headX = 0, headY = 0;
+
+  function purchase() {
+    flash = 1;
+    rings.push({ x: headX, y: headY, r: 4, vr: 420, life: 0.9, max: 0.9, w: 3, c: T.c.glowHi });
+    rings.push({ x: headX, y: headY, r: 2, vr: 220, life: 1.2, max: 1.2, w: 1.5, c: T.c.metal });
+    for (let i = 0; i < 70; i++) {
+      const a = rand(0, TAU), s = rand(60, 360);
+      sparks.push({ x: headX, y: headY, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.5, 1.3), max: 1.3, r: rand(1, 2.6), n: rand(0.5, 1) });
+    }
+  }
+  function peak(sig) {
+    const n = sig / peakOf(sp);
+    rings.push({ x: headX, y: headY, r: 3, vr: 120 + 160 * n, life: 0.8, max: 0.8, w: 1.5 + n, c: T.c.glowHi });
+    if (waveGain > 0) texts.push({ x: headX, y: headY - 14, txt: '+' + (waveGain < 10 ? waveGain.toFixed(1) : fmtInt(waveGain)), life: 1.6, max: 1.6 });
+    waveGain = 0;
+    sfx.blip(n);
+  }
+  function clear() { hist.length = 0; sparks.length = 0; rings.length = 0; texts.length = 0; prevSig = null; prevD = 0; waveGain = 0; ymax = peakOf(sp) * 1.12; flash = 1; }
+
+  function update(dt, sig, gain) {
+    simT += dt;
+    hist.push({ t: simT, v: sig });
+    while (hist.length && simT - hist[0].t > 9) hist.shift();
+    ymax = lerp(ymax, peakOf(sp) * 1.12, 1 - Math.exp(-dt * 3));
+    flash = Math.max(0, flash - dt * 1.6);
+    waveGain += gain;
+    if (prevSig !== null) {
+      const d = sig - prevSig;
+      if (prevD > 0 && d <= 0) peak(sig);
+      prevD = d;
+    }
+    prevSig = sig;
+  }
+
+  function draw(dt, sig) {
+    const ctx = cx1, W = W1, H = H1;
+    ctx.clearRect(0, 0, W, H);
+    const past = 8, xHead = W * 0.68, pps = xHead / past;
+    const padT = 34, padB = 16;
+    const Y = v => H - padB - (v / ymax) * (H - padT - padB);
+    const n = clamp(sig / peakOf(sp), 0, 1);
+    headX = xHead; headY = Y(sig);
+
+    const amb = ctx.createRadialGradient(xHead, headY, 0, xHead, headY, H * 0.9);
+    amb.addColorStop(0, hotColor(n, (0.10 + flash * 0.25) * T.glow)); amb.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = amb; ctx.fillRect(0, 0, W, H);
+
+    ctx.lineWidth = 1; ctx.strokeStyle = C('grid', .07);
+    ctx.beginPath();
+    for (let i = 0; i <= 4; i++) { const y = Math.round(Y(ymax * i / 4)) + 0.5; ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    const gap = pps, off = (simT * pps) % gap;
+    for (let x = xHead - off; x > 0; x -= gap) { ctx.moveTo(Math.round(x) + 0.5, padT - 10); ctx.lineTo(Math.round(x) + 0.5, H); }
+    for (let x = xHead - off + gap; x < W; x += gap) { ctx.moveTo(Math.round(x) + 0.5, padT - 10); ctx.lineTo(Math.round(x) + 0.5, H); }
+    ctx.stroke();
+
+    const pts = [];
+    for (const h of hist) { const x = xHead - (simT - h.t) * pps; if (x >= -6) pts.push(x, Y(h.v), h.v); }
+    const np = pts.length / 3;
+    if (np > 1) {
+      ctx.save();
+      ctx.beginPath(); ctx.moveTo(pts[0], H);
+      for (let i = 0; i < np; i++) ctx.lineTo(pts[i * 3], pts[i * 3 + 1]);
+      ctx.lineTo(pts[(np - 1) * 3], H); ctx.closePath();
+      const g = ctx.createLinearGradient(0, padT, 0, H);
+      g.addColorStop(0, `rgba(${T.c.glow},${0.34 + flash * 0.2})`); g.addColorStop(0.6, C('glow', .10)); g.addColorStop(1, C('glow', 0));
+      ctx.fillStyle = g; ctx.fill();
+      ctx.clip();
+      ctx.strokeStyle = C('glowHi', .07); ctx.lineWidth = 2;
+      ctx.beginPath();
+      const sg = 9, so = (simT * pps) % sg;
+      for (let x = -so; x < xHead + 40; x += sg) { ctx.moveTo(x, padT); ctx.lineTo(x - 30, H); }
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalCompositeOperation = T.blend;
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      const trace = () => { ctx.beginPath(); ctx.moveTo(pts[0], pts[1]); for (let i = 1; i < np; i++) ctx.lineTo(pts[i * 3], pts[i * 3 + 1]); };
+      for (const [lw, a] of [[22, 0.035], [12, 0.07], [6, 0.14]]) {
+        ctx.lineWidth = lw * (1 + flash * 0.9); ctx.strokeStyle = `rgba(${T.c.glow},${a * (1 + flash) * T.glow})`; trace(); ctx.stroke();
+      }
+      ctx.lineWidth = 2.6;
+      const pk = peakOf(sp);
+      for (let i = 0; i < np - 1; i += 4) {
+        const j = Math.min(i + 4, np - 1);
+        ctx.strokeStyle = hotColor(pts[i * 3 + 2] / pk, 0.95);
+        ctx.beginPath(); ctx.moveTo(pts[i * 3], pts[i * 3 + 1]);
+        for (let k = i + 1; k <= j; k++) ctx.lineTo(pts[k * 3], pts[k * 3 + 1]);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      const fade = ctx.createLinearGradient(0, 0, W * 0.12, 0);
+      fade.addColorStop(0, 'rgba(0,0,0,1)'); fade.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = fade; ctx.fillRect(0, 0, W * 0.12, H);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.setLineDash([3, 7]);
+    ctx.lineDashOffset = (simT * pps) % 10;
+    ctx.strokeStyle = C('metal', .5); ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    for (let x = xHead; x <= W + 3; x += 3) {
+      const tau = (x - xHead) / pps, y = Y(signalAt(state.phase + PHASE_K * sp.w * tau, sp, state.momentum));
+      x === xHead ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    const vl = ctx.createLinearGradient(0, padT - 10, 0, H);
+    vl.addColorStop(0, C('accent', 0)); vl.addColorStop(0.5, C('accent', .28)); vl.addColorStop(1, C('accent', 0));
+    ctx.fillStyle = vl; ctx.fillRect(xHead - 0.5, padT - 10, 1, H);
+    ctx.save();
+    ctx.globalCompositeOperation = T.blend;
+    const hr = 26 + 22 * n + flash * 40;
+    const halo = ctx.createRadialGradient(xHead, headY, 0, xHead, headY, hr);
+    halo.addColorStop(0, hotColor(n, 0.85 * Math.min(1, T.glow + 0.3))); halo.addColorStop(0.25, hotColor(n, 0.3 * T.glow)); halo.addColorStop(1, C('glow', 0));
+    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(xHead, headY, hr, 0, TAU); ctx.fill();
+    ctx.fillStyle = C('core'); ctx.beginPath(); ctx.arc(xHead, headY, 4.2 + n * 1.5, 0, TAU); ctx.fill();
+    ctx.restore();
+
+    emitAcc += dt * (18 + 70 * n * n);
+    while (emitAcc >= 1) {
+      emitAcc -= 1;
+      sparks.push({ x: xHead, y: headY, vx: rand(-40, 30), vy: rand(-70, 25), life: rand(0.5, 1.2), max: 1.2, r: rand(0.7, 2), n: n });
+    }
+    ctx.save();
+    ctx.globalCompositeOperation = T.blend;
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.life -= dt;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      s.vy += 60 * dt; s.vx *= 1 - dt * 1.5; s.vy *= 1 - dt * 1.2;
+      s.x += (s.vx - pps) * dt; s.y += s.vy * dt;
+      const a = s.life / s.max;
+      ctx.fillStyle = hotColor(s.n, a);
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r * (0.4 + a * 0.6), 0, TAU); ctx.fill();
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i];
+      r.life -= dt;
+      if (r.life <= 0) { rings.splice(i, 1); continue; }
+      r.r += r.vr * dt; r.vr *= 1 - dt * 2; r.x -= pps * dt;
+      ctx.strokeStyle = `rgba(${r.c},${(r.life / r.max) * 0.8})`; ctx.lineWidth = r.w;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
+    ctx.save();
+    ctx.font = '600 13px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.shadowColor = C('glow', .9); ctx.shadowBlur = 8 * T.glow;
+    for (let i = texts.length - 1; i >= 0; i--) {
+      const t = texts[i];
+      t.life -= dt;
+      if (t.life <= 0) { texts.splice(i, 1); continue; }
+      t.y -= 22 * dt; t.x -= pps * dt;
+      ctx.fillStyle = `rgba(${T.c.glowHi},${Math.min(1, t.life / t.max * 1.6)})`;
+      ctx.fillText(t.txt, t.x, t.y);
+    }
+    ctx.restore();
+    if (sparks.length > 900) sparks.splice(0, sparks.length - 900);
+  }
+
+  return { update, draw, purchase, clear };
+})();
+
+/* =========================================================
+   Paperclip geometry (unit space, centred, resampled evenly)
+   ========================================================= */
+const CLIP_PTS = (() => {
+  const raw = [];
+  const L = (x0, y0, x1, y1) => { for (let i = 0; i <= 20; i++) raw.push([lerp(x0, x1, i / 20), lerp(y0, y1, i / 20)]); };
+  const A = (cx, cy, r, a0, a1) => { for (let i = 0; i <= 24; i++) { const a = lerp(a0, a1, i / 24); raw.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]); } };
+  const Q = Math.PI / 2;
+  L(1.0, -0.15, 3.0, -0.15);   A(3.0, 0.1, 0.25, -Q, Q);
+  L(3.0, 0.35, 0.45, 0.35);    A(0.45, -0.05, 0.4, Q, 3 * Q);
+  L(0.45, -0.45, 3.55, -0.45); A(3.55, 0, 0.45, -Q, Q);
+  L(3.55, 0.45, 1.3, 0.45);
+  const pts = raw.map(([x, y]) => [x - 2, y]);
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const total = cum[cum.length - 1], N = 220, out = [];
+  let j = 0;
+  for (let i = 0; i <= N; i++) {
+    const d = total * i / N;
+    while (j < cum.length - 2 && cum[j + 1] < d) j++;
+    const t = (d - cum[j]) / ((cum[j + 1] - cum[j]) || 1);
+    out.push([lerp(pts[j][0], pts[j + 1][0], t), lerp(pts[j][1], pts[j + 1][1], t)]);
+  }
+  out.totalLen = total;
+  return out;
+})();
+const CLIP_PATH = (() => { const p = new Path2D(); CLIP_PTS.forEach(([x, y], i) => i ? p.lineTo(x, y) : p.moveTo(x, y)); return p; })();
+function strokeClip(ctx, x, y, rot, scale, color, lw, alpha) {
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(rot); ctx.scale(scale, scale);
+  ctx.globalAlpha *= alpha;
+  ctx.strokeStyle = color; ctx.lineWidth = lw / scale; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.stroke(CLIP_PATH);
+  ctx.restore();
+}
+
+/* =========================================================
+   Factory floor (world space with a camera that zooms out)
+   ========================================================= */
+const factory = (() => {
+  // world layout
+  const FLOOR = 340, WY = 134, BELT_Y = 214, CLIP_S = 30;
+  const P1 = { x: 60, y: 40, L: 130, r: 16 }, P2 = { x: 168, y: 40, L: 92, r: 11 };
+  // the wire is fed along the clip's outer bottom edge, so it never crosses the clip being bent
+  const FEED_Y = WY + 0.45 * CLIP_S, COIL_R = 30;
+  const SPOOL = { x: 285, y: FEED_Y + COIL_R }, ROLLER_X = 347;
+  const DIE = { x: 400, w: 156, h: 108 };
+  const CR = { x: 860, w: 140, top: 236, bot: 336 };
+  const BELT_X0 = DIE.x + DIE.w - 24, BELT_X1 = CR.x + 22;
+  const PUSH = { x: -150, y: P1.y + P1.L };
+  const FUR = { x: -20, w: 110, top: -130, slab: -22, wy: -50, pulley: 259 };
+  const DIES_X = [124, 164, 204];
+  const WK = { x: -72 };              // the stoker, standing on the mezzanine
+  const PILE = { x: -122, w: 38 };    // scrap steel heap
+  const chunks = [];
+  let shovelT = -1, shovelQueue = 0;
+  const GAR = { x: 1040, w: 210 };
+  const FORK_PICK = CR.x + CR.w + 2, FORK_PARK = GAR.x + 96, FORK_DOCK = GAR.x + GAR.w + 170;
+  const PILE_RES = 2, PILE_H = CR.bot - CR.top;
+
+  const items = [], sparks = [], texts = [], rings = [];
+  // clips that miss the crate during a swap land on the floor; the sweeper brooms them into a floor grate
+  const floorClips = [], GRATE = { x: CR.x + CR.w + 6, w: 24 }, SW_HOME = CR.x - 62;
+  const sweeper = { x: SW_HOME, st: 'idle', walk: 0, t: 0 };
+  let form = 0, prevMade = 0, formTimer = 0, fastMode = false, dieGlow = 0, popFlash = 0;
+  let spoolAng = 0, rollAng = 0, wireOff = 0, beltOff = 0, cableOff = 0, crateFlash = 0, pushFlash = 0, blink = 0;
+  const crate = { x: CR.x, dy: 0, alpha: 1, carried: false };
+  let busy = false, manual = null;
+  const fork = { x: FORK_PARK, st: 'idle', t: 0, lift: 0, wheel: 0 };
+  const piston = { ext: 0, st: 'idle', t: 0, tip: 0, from: 0 };
+  const cam = { s: 1, cx: 500, cy: 170, init: false, offX: 0, offY: 0 };
+  const intro = { forklift: 0, pusher: 0, furnace: 0, hopper: 0, boiler: 0, governor: 0, dock: 0, tower: 0, brain: 0 };
+  const smoke = [];
+  let furnOff = 0, flick = 0;
+  let bob1 = { x: 0, y: 0 }, m2vis = 1; // the small pendulum eases into a kick instead of snapping
+  // ---- machines 5 to 10: layout ----
+  const HOP = { x: -215, top: -178, bot: -96, w: 84 };   // scrap hopper (funnel centre)
+  const ELV = { x: -330, top: -205 };                    // bucket elevator
+  const BASE_Y = 572;                                    // basement floor: the boiler room
+  const BOIL = { x: 40, w: 260, top: 418, bot: 500 };
+  const GAUGE = { x: 345, y: 436, r: 32 };
+  const GOV = { x: 452, top: 446 };
+  const MOTOR = { x: 62, y: 300 };                       // steam motor under the dynamo
+  const TRK = { x: 1490 };                               // truck bed starts here
+  const TOWER = { x: 1795 };
+  const BR = { x: 640, y: -285 };                        // factory brain on the roof
+  let hopT = 0, elvOff = 0, hopGlow = 0, motorAng = 0, govAng = 0, govSpread = 0.3, popT = 0, ventFlash = 0;
+  let brainAng = 0, ocFlash = 0, radio = 0, truckT0 = 1, tutPt = null, brainOff = 0;
+  const steam = [];
+  const spots = () => ({
+    pendulum: [P1.x, P1.y + P1.L], forklift: [GAR.x + GAR.w / 2, FLOOR - 50], pusher: [PUSH.x + 40, PUSH.y],
+    furnace: [FUR.x + 55, FUR.wy], hopper: [HOP.x, HOP.top + 30], boiler: [BOIL.x + BOIL.w / 2, BOIL.top + 40],
+    governor: [GOV.x, GOV.top + 50], dock: [TRK.x + 120, FLOOR - 60], tower: [TOWER.x, 60], brain: [BR.x, BR.y],
+  });
+
+  const pileCv = document.createElement('canvas');
+  pileCv.width = CR.w * PILE_RES; pileCv.height = PILE_H * PILE_RES;
+  const pctx = pileCv.getContext('2d');
+  let heights = new Array(Math.ceil(CR.w / 3) + 1).fill(0);
+
+  const isFull = () => state.crate.fill >= state.crate.cap - 1e-9;
+  const crateHome = () => !crate.carried && !busy;
+  const producing = () => crateHome() && !isFull();
+  const canShip = () => isFull() && crateHome() && !state.built.forklift;
+
+  function resetPile() {
+    pctx.setTransform(1, 0, 0, 1, 0, 0);
+    pctx.clearRect(0, 0, pileCv.width, pileCv.height);
+    heights.fill(0);
+  }
+  const colOf = x => clamp(Math.floor((x - crate.x) / 3), 0, heights.length - 1);
+  const pileMax = () => { let m = 0; for (const h of heights) if (h > m) m = h; return m; };
+
+  function stamp(c) {
+    const col = colOf(c.x);
+    pctx.setTransform(PILE_RES, 0, 0, PILE_RES, 0, 0);
+    pctx.save();
+    pctx.translate(c.x - crate.x, c.y - (CR.top + crate.dy)); pctx.rotate(c.rot); pctx.scale(6, 6);
+    pctx.strokeStyle = pileColor();
+    pctx.lineWidth = 1.3 / 6; pctx.lineJoin = 'round';
+    pctx.stroke(CLIP_PATH);
+    pctx.restore();
+    // pile height follows the real fill level of the crate
+    const targetH = (state.crate.fill / state.crate.cap) * (PILE_H - 12) + 3;
+    if (pileMax() < targetH) {
+      const hc = heights[col] + 2.4;
+      for (let d = -5; d <= 5; d++) {
+        const k = col + d;
+        if (k >= 0 && k < heights.length) heights[k] = Math.max(heights[k], hc - Math.abs(d) * 0.75);
+      }
+    }
+    for (let i = 0; i < 3; i++) sparks.push({ x: c.x, y: c.y, vx: rand(-50, 50), vy: rand(-80, -20), life: rand(0.2, 0.45), max: 0.45, c: T.c.metal });
+    sfx.tick();
+  }
+
+  function shipCrate() {
+    state.crates++;
+    resetPile();
+    state.crate.fill = 0;
+    state.crate.cap = newCap();
+    texts.push({ x: crate.x + CR.w / 2, y: CR.top - 40, txt: 'Crate #' + state.crates + ' shipped', life: 2, max: 2 });
+    if (state.built.dock) dockCrate();
+    sfx.crate();
+  }
+  function manualShip() {
+    if (!canShip()) return false;
+    busy = true; manual = { ph: 'out', t: 0 };
+    for (let i = 0; i < 30; i++) sparks.push({ x: crate.x + rand(0, CR.w), y: CR.top + rand(0, 30), vx: rand(-60, 60), vy: rand(-180, -40), life: rand(0.4, 0.9), max: 0.9, c: T.c.glowHi });
+    return true;
+  }
+  function push(auto) {
+    impulse();
+    pushFlash = 1;
+    rings.push({ x: bob1.x, y: bob1.y, r: 6, vr: 260, life: 0.7, max: 0.7, w: 2.5, c: auto ? T.c.metal : T.c.glowHi });
+    for (let i = 0; i < 26; i++) { const a = rand(0, TAU), s = rand(40, 200); sparks.push({ x: bob1.x, y: bob1.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40, life: rand(0.3, 0.7), max: 0.7, c: auto ? T.c.metal : T.c.glowHi }); }
+    if (!auto) texts.push({ x: bob1.x, y: bob1.y - 34, txt: 'Momentum 100%', life: 1.2, max: 1.2 });
+    sfx.push();
+  }
+  function shovel() {
+    if (!state.built.furnace) return;
+    if (shovelT < 0) shovelT = 0; else shovelQueue = Math.min(shovelQueue + 1, 4);
+  }
+  function hopperFeed() {
+    if (hopT > 0) return;
+    hopT = 0.8; hopGlow = 1;
+    state.steel = Math.min(1, state.steel + SHOVEL);
+    const sx = -40, sy = FUR.wy - 22, tx = FUR.x + 44, ty = FUR.wy - 6, tt = 0.35;
+    for (let i = 0; i < 5; i++) chunks.push({ x: sx + rand(-3, 3), y: sy + rand(-2, 2), vx: (tx - sx) / tt + rand(-10, 10), vy: (ty - sy - 0.5 * 600 * tt * tt) / tt + rand(-10, 10), t: tt * rand(0.9, 1.1), r: rand(1.5, 3), rot: rand(0, 6) });
+    sfx.thunk();
+  }
+  function puff(x, y, n, s, life) {
+    for (let i = 0; i < n; i++) steam.push({ x: x + rand(-4, 4), y: y + rand(-3, 3), vx: rand(-s, s), vy: rand(-s * 1.6, -s * 0.4), r: rand(4, 8), life: life * rand(0.7, 1.1), max: life });
+  }
+  function vented(q, auto) {
+    ventFlash = 1;
+    puff(MOTOR.x + 30, MOTOR.y + 4, 8 + Math.round(q * 12), 40, 1.4);
+    puff(BOIL.x + 210, BOIL.top - 10, 6, 30, 1.2);
+    rings.push({ x: GAUGE.x, y: GAUGE.y, r: GAUGE.r, vr: 160, life: 0.6, max: 0.6, w: 2, c: q >= 0.95 ? T.c.ok : T.c.glowHi });
+    if (!auto) texts.push({ x: GAUGE.x, y: GAUGE.y - 52, txt: q >= 0.95 ? 'Perfect vent' : `Boost ${Math.round(q * 100)}%`, life: 1.4, max: 1.4 });
+    sfx.push();
+  }
+  function valvePop() {
+    popT = 1;
+    puff(BOIL.x + 210, BOIL.top - 16, 26, 70, 1.6);
+    texts.push({ x: BOIL.x + 210, y: BOIL.top - 44, txt: 'Safety valve popped', life: 1.6, max: 1.6 });
+    sfx.thunk();
+  }
+  function truckGo(auto) {
+    truckT0 = state.truck.away; if (auto) radio = 1;
+    texts.push({ x: TRK.x + 120, y: FLOOR - 120, txt: 'Delivered: reputation up', life: 1.8, max: 1.8 });
+    sfx.crate();
+  }
+  function overclocked() {
+    ocFlash = 1;
+    rings.push({ x: BR.x, y: BR.y, r: 40, vr: 600, life: 1.2, max: 1.2, w: 4, c: T.c.glowHi });
+    for (let i = 0; i < 60; i++) { const a = rand(0, TAU), s = rand(80, 300); sparks.push({ x: BR.x, y: BR.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.5, 1.1), max: 1.1, c: T.c.glowHi }); }
+    texts.push({ x: BR.x, y: BR.y - 86, txt: 'Overclock: output ×3', life: 2, max: 2 });
+    sfx.build();
+  }
+  function built(id) {
+    intro[id] = 1;
+    const sp0 = spots()[id] || [P1.x, P1.y], p = { x: sp0[0], y: sp0[1] };
+    const nm = (MACHINES.find(m => m.id === id) || { name: id }).name;
+    texts.push({ x: p.x, y: p.y - 70, txt: nm + ' online', life: 2.4, max: 2.4 });
+    for (let i = 0; i < 60; i++) { const a = rand(0, TAU), s = rand(60, 260); sparks.push({ x: p.x, y: p.y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rand(0.5, 1.2), max: 1.2, c: T.c.glowHi }); }
+    rings.push({ x: p.x, y: p.y, r: 10, vr: 380, life: 1, max: 1, w: 3, c: T.c.glowHi });
+  }
+  function clearAll() {
+    items.length = 0; sparks.length = 0; texts.length = 0; rings.length = 0;
+    floorClips.length = 0; sweeper.x = SW_HOME; sweeper.st = 'idle';
+    form = 0; prevMade = 0; formTimer = 0; fastMode = false;
+    crate.x = CR.x; crate.dy = 0; crate.alpha = 1; crate.carried = false;
+    busy = false; manual = null;
+    fork.x = FORK_PARK; fork.st = 'idle'; fork.lift = 0;
+    piston.ext = 0; piston.st = 'idle';
+    for (const k in intro) intro[k] = 0; steam.length = 0; hopT = 0; popT = 0; ventFlash = 0; ocFlash = 0; radio = 0; tutPt = null; smoke.length = 0; chunks.length = 0; shovelT = -1; shovelQueue = 0;
+    cam.init = false;
+    resetPile();
+  }
+
+  function completeClip() {
+    popFlash = 1; dieGlow = 1;
+    const cx = DIE.x + DIE.w / 2;
+    items.push({ st: 'eject', t: 0, x: cx, y: WY, rot: 0, sc: CLIP_S, endRot: rand(-0.25, 0.25), jit: rand(0, 6.28) });
+    for (let i = 0; i < 14; i++) sparks.push({ x: cx + rand(-50, 50), y: WY + rand(-12, 12), vx: rand(-90, 90), vy: rand(-90, 40), life: rand(0.25, 0.6), max: 0.6, c: T.c.glowHi });
+    sfx.form();
+  }
+  function tipPoint() {
+    const R = CLIP_PTS.length - 1, k = R - Math.min(R, Math.floor(form * R));
+    return [DIE.x + DIE.w / 2 + CLIP_PTS[k][0] * CLIP_S, WY + CLIP_PTS[k][1] * CLIP_S];
+  }
+  // power = the bob's speed: highest when it hangs vertical, lowest at both ends of the swing
+  const amp1 = () => clamp(0.18 + 0.2 * sp.A, 0.18, 0.6) * state.momentum;
+  const swing1 = () => amp1() * Math.cos(psiOf(state.phase));
+  const swing2 = () => clamp(0.25 + 0.3 * sp.B, 0.25, 0.55) * m2vis * Math.cos(psiOf(2.7 * state.phase + 1 + ph2Off));
+
+  function update(dt, sig, meanRate) {
+    const n = clamp(sig / peakOf(sp), 0, 1);
+    const prod = producing();
+    blink += dt;
+    const phi = swing1();
+    bob1 = { x: P1.x + P1.L * Math.sin(phi), y: P1.y + P1.L * Math.cos(phi) };
+    m2vis = lerp(m2vis, state.momentum, 1 - Math.exp(-dt * 5));
+
+    // Auto-Pusher: fires when momentum drops and the bob is at its left extreme
+    if (state.built.pusher) {
+      // extend while the bob swings left, meet it at the far left, push as it turns right
+      const ps = psiOf(state.phase), cp = Math.cos(ps), sq = Math.sin(ps); // cp=-1: far left; sq>0: moving left
+      const rest = PUSH.x + 74;
+      const leftX = P1.x + P1.L * Math.sin(-amp1()) - P1.r - 2;
+      if (piston.st === 'idle') { piston.tip = rest; piston.ext = 0; if (state.momentum < pushThreshold(state.lv.sensor) && state.momentum < 0.999 && cp < -0.97 && sq > 0) { piston.st = 'out'; piston.t = 0; } }
+      if (piston.st === 'out') { piston.t += dt / 0.09; piston.ext = Math.min(1, piston.t); piston.tip = lerp(rest, leftX, piston.ext); if (piston.t >= 1) piston.st = 'hold'; }
+      else if (piston.st === 'hold') { piston.tip = leftX; if (sq <= 0) { push(true); piston.st = 'follow'; piston.t = 0; } }
+      else if (piston.st === 'follow') { piston.t += dt / 0.22; piston.tip = Math.max(leftX, bob1.x - P1.r - 2); if (piston.t >= 1) { piston.st = 'in'; piston.t = 0; piston.from = piston.tip; } }
+      else if (piston.st === 'in') { piston.t += dt / 0.35; const e = Math.min(1, piston.t); piston.tip = lerp(piston.from, rest, e); piston.ext = 1 - e; if (piston.t >= 1) { piston.st = 'idle'; piston.ext = 0; } }
+    }
+
+    // forming: while slow, the clip being bent IS the next real clip
+    if (!fastMode && meanRate > 2.5) fastMode = true;
+    else if (fastMode && meanRate < 1.8) fastMode = false;
+    let fPrev = form;
+    if (!fastMode) {
+      const whole = Math.floor(state.made);
+      if (whole > prevMade) { completeClip(); prevMade = whole; fPrev = 0; }
+      form = state.made - whole;
+      formTimer = form;
+    } else {
+      prevMade = Math.floor(state.made);
+      if (prod) {
+        const visRate = Math.min(24, 2 + 6 * Math.log10(meanRate / 2)) * (0.6 + 0.4 * n);
+        formTimer += dt * visRate;
+        if (formTimer >= 1) { formTimer -= Math.floor(formTimer); completeClip(); fPrev = 0; }
+      }
+      form = formTimer;
+    }
+    const df = Math.max(0, form - fPrev);
+    const feed = clamp(df / Math.max(dt, 1e-3) * CLIP_PTS.totalLen * CLIP_S, 0, 900);
+    wireOff += feed * dt;
+    spoolAng += feed * dt / 26;
+    rollAng += feed * dt / 9;
+    const beltSpeed = (50 + 90 * n) * Math.sqrt(sp.w);
+    beltOff += beltSpeed * dt;
+    cableOff += dt * (30 + 220 * n) * (prod ? 1 : 0.25);
+    dieGlow = Math.max(0, dieGlow - dt * 2.5);
+    popFlash = Math.max(0, popFlash - dt * 6);
+    crateFlash = Math.max(0, crateFlash - dt * 1.5);
+    pushFlash = Math.max(0, pushFlash - dt * 2);
+    for (const k in intro) intro[k] = Math.max(0, intro[k] - dt * 0.6);
+    if (state.built.furnace) {
+      // stoker animation: scoop (0-0.25), swing (0.25-0.45), throw at 0.42, recover (to 0.6)
+      if (shovelT >= 0) {
+        const before = shovelT;
+        shovelT += dt;
+        if (before < 0.42 && shovelT >= 0.42) {
+          state.steel = Math.min(1, state.steel + SHOVEL);
+          const sx = WK.x + 26, sy = FUR.slab - 40, tx = FUR.x + 44, ty = FUR.wy - 6, tt = 0.42;
+          for (let i = 0; i < 6; i++) chunks.push({ x: sx + rand(-3, 3), y: sy + rand(-3, 3), vx: (tx - sx) / tt + rand(-15, 15), vy: (ty - sy - 0.5 * 600 * tt * tt) / tt + rand(-20, 20), t: tt * rand(0.9, 1.1), r: rand(1.5, 3), rot: rand(0, 6) });
+          sfx.thunk();
+        }
+        if (shovelT >= 0.6) shovelT = shovelQueue > 0 ? (shovelQueue--, 0) : -1;
+      }
+      for (let i = chunks.length - 1; i >= 0; i--) {
+        const c = chunks[i]; c.t -= dt; c.vy += 600 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += dt * 8;
+        if (c.t <= 0) { chunks.splice(i, 1); for (let k = 0; k < 3; k++) sparks.push({ x: c.x, y: c.y, vx: rand(-60, 60), vy: rand(-140, -40), life: rand(0.3, 0.6), max: 0.6, c: T.c.glowHi }); }
+      }
+      const hot = state.steel > 0;
+      furnOff += hot ? feed * dt + dt * 6 : 0;
+      flick = hot ? (0.75 + 0.25 * Math.sin(blink * 13) * Math.sin(blink * 7.3)) * Math.min(1, 0.4 + state.steel * 3) : 0;
+      if (hot && Math.random() < dt * (3 + 6 * n)) smoke.push({ x: FUR.x + 11 + rand(-3, 3), y: FUR.top - 72, vx: rand(-4, 10), vy: rand(-26, -16), r: rand(5, 9), life: 3.2, max: 3.2 });
+      for (let i = smoke.length - 1; i >= 0; i--) { const m = smoke[i]; m.life -= dt; if (m.life <= 0) { smoke.splice(i, 1); continue; } m.x += m.vx * dt; m.y += m.vy * dt; m.r += dt * 6; }
+      if (hot && Math.random() < dt * 4 * flick) sparks.push({ x: FUR.x + 40 + rand(0, 30), y: FUR.wy - 8, vx: rand(-30, 60), vy: rand(-120, -40), life: rand(0.3, 0.7), max: 0.7, c: T.c.glowHi });
+    }
+
+    // ---- machines 5 to 10 ----
+    hopT = Math.max(0, hopT - dt); hopGlow = Math.max(0, hopGlow - dt * 2);
+    if (state.built.hopper) elvOff += dt * (14 + 40 * hopGlow);
+    if (state.built.boiler) {
+      const boosting = state.boost > 0;
+      motorAng += dt * (boosting ? 10 : 2.5);
+      ventFlash = Math.max(0, ventFlash - dt * 1.5); popT = Math.max(0, popT - dt * 1.2);
+      if (boosting && Math.random() < dt * 5) puff(MOTOR.x + 30, MOTOR.y + 4, 1, 16, 1.1);
+      if (state.pressure > 0.6 && Math.random() < dt * 4 * state.pressure) puff(BOIL.x + 210, BOIL.top - 12, 1, 8, 0.8);
+      govSpread = lerp(govSpread, 0.25 + 0.95 * clamp(state.pressure, 0, 1), 1 - Math.exp(-dt * 4));
+      govAng += dt * (3 + 12 * state.pressure);
+    }
+    for (let i = steam.length - 1; i >= 0; i--) { const m = steam[i]; m.life -= dt; if (m.life <= 0) { steam.splice(i, 1); continue; } m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= 1 - dt; m.r += dt * 10; }
+    if (steam.length > 300) steam.splice(0, steam.length - 300);
+    radio = Math.max(0, radio - dt * 0.7);
+    brainAng += dt * (state.oc > 0 ? 3.2 : 0.4 + state.charge);
+    brainOff += dt * (state.oc > 0 ? 260 : 60);
+    ocFlash = Math.max(0, ocFlash - dt * 0.8);
+    if (state.oc > 0 && Math.random() < dt * 14) { const a = rand(0, TAU); sparks.push({ x: BR.x + Math.cos(a) * 44, y: BR.y + Math.sin(a) * 44, vx: Math.cos(a) * 120, vy: Math.sin(a) * 120, life: 0.5, max: 0.5, c: T.c.glowHi }); }
+
+    if (df > 0 && Math.random() < 0.5 + n * 0.5) {
+      const p = tipPoint();
+      sparks.push({ x: p[0], y: p[1], vx: rand(-60, 60), vy: rand(-90, 10), life: rand(0.2, 0.5), max: 0.5, c: T.c.glowHi });
+    }
+
+    // clips in motion
+    const x0 = DIE.x + DIE.w / 2, y0 = WY;
+    const p1x = DIE.x + DIE.w + 6, p1y = WY - 46, p2x = BELT_X0 + 34, p2y = BELT_Y - 4;
+    const home = crateHome();
+    for (let i = items.length - 1; i >= 0; i--) {
+      const c = items[i];
+      if (c.st === 'eject') {
+        c.t += dt / 0.42;
+        const t = Math.min(1, c.t), e = 1 - Math.pow(1 - t, 3);
+        c.x = (1 - e) * (1 - e) * x0 + 2 * (1 - e) * e * p1x + e * e * p2x;
+        c.y = (1 - e) * (1 - e) * y0 + 2 * (1 - e) * e * p1y + e * e * p2y;
+        c.sc = lerp(CLIP_S, 6, e); c.rot = lerp(0, c.endRot, e);
+        if (t >= 1) c.st = 'belt';
+      } else if (c.st === 'belt') {
+        c.x += beltSpeed * dt;
+        c.y = BELT_Y - 4 + Math.sin(c.jit + c.x * 0.15) * 0.4;
+        if (c.x > BELT_X1) { c.st = 'fall'; c.vx = rand(-20, 150); c.vy = rand(-40, 0); c.vr = rand(-6, 6); }
+      } else {
+        c.vy += 700 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt;
+        if (home) {
+          const lo = crate.x + 8, hi = crate.x + CR.w - 8;
+          if (c.x < lo) { c.x = lo; c.vx = Math.abs(c.vx) * 0.3; }
+          if (c.x > hi) { c.x = hi; c.vx = -Math.abs(c.vx) * 0.3; }
+          const floor = CR.bot + crate.dy - heights[colOf(c.x)] - 2;
+          if (c.y >= floor && c.y > CR.top) { c.y = floor; stamp(c); items.splice(i, 1); continue; }
+        } else if (c.y >= FLOOR - 2) {
+          for (let k = 0; k < 2; k++) sparks.push({ x: c.x, y: FLOOR - 2, vx: rand(-40, 40), vy: rand(-60, -20), life: 0.3, max: 0.3, c: T.c.metal });
+          if (floorClips.length < 80) floorClips.push({ x: Math.min(c.x, GRATE.x - 2), rot: rand(-0.25, 0.25) + (Math.random() < 0.5 ? 0 : Math.PI), y: 0, vy: 0 });
+          items.splice(i, 1); continue;
+        }
+      }
+    }
+    if (items.length > 260) items.splice(0, items.length - 260);
+
+    // sweeper: walks to the leftmost stray clip, then brooms everything right into the grate
+    sweeper.t += dt;
+    if (floorClips.length) {
+      let minX = Infinity; for (const f of floorClips) minX = Math.min(minX, f.x);
+      if (sweeper.st !== 'sweep' || minX < sweeper.x + 8) sweeper.st = 'walk';
+      if (sweeper.st === 'walk') {
+        const tx = minX - 20, d = tx - sweeper.x, step = 120 * dt;
+        if (Math.abs(d) <= step) { sweeper.x = tx; sweeper.st = 'sweep'; } else { sweeper.x += Math.sign(d) * step; sweeper.walk += step; }
+      } else {
+        sweeper.x += 60 * dt; sweeper.walk += 60 * dt;
+        const broom = sweeper.x + 20 + Math.sin(sweeper.t * 16) * 3;
+        for (let i = floorClips.length - 1; i >= 0; i--) {
+          const f = floorClips[i];
+          if (f.x < broom + 3 && f.x > broom - 40) { f.x = broom + 3 + rand(0, 2); f.rot += rand(-3, 3) * dt; }
+          if (f.x >= GRATE.x + 4) {
+            floorClips.splice(i, 1);
+            for (let k = 0; k < 3; k++) sparks.push({ x: GRATE.x + GRATE.w / 2, y: FLOOR - 1, vx: rand(-30, 30), vy: rand(-80, -30), life: 0.35, max: 0.35, c: T.c.metalHi });
+          }
+        }
+      }
+    } else if (Math.abs(sweeper.x - SW_HOME) > 1) {
+      sweeper.st = 'home';
+      const step = 90 * dt, d = SW_HOME - sweeper.x;
+      sweeper.x += Math.abs(d) <= step ? d : Math.sign(d) * step; sweeper.walk += step;
+    } else sweeper.st = 'idle';
+
+    // manual shipping: crate drops through a floor hatch, a new one is lowered in
+    if (manual) {
+      if (manual.ph === 'out') {
+        manual.t += dt / 0.55;
+        const t = Math.min(1, manual.t);
+        crate.dy = t * t * 150; crate.alpha = 1 - t * 0.3;
+        if (manual.t >= 1) { shipCrate(); manual = { ph: 'in', t: 0 }; crate.dy = -320; crate.alpha = 1; }
+      } else {
+        manual.t += dt / 0.7;
+        const t = Math.min(1, manual.t);
+        const b = t < 0.7 ? Math.pow(t / 0.7, 2) : 1 - Math.sin((t - 0.7) / 0.3 * Math.PI) * 0.06;
+        crate.dy = -320 * (1 - b);
+        if (manual.t >= 1) { crate.dy = 0; manual = null; busy = false; crateFlash = 1; sfx.thunk(); }
+      }
+    }
+
+    // forklift: drive in, lift, carry out the door, bring an empty crate back
+    const v = 160 * (1 + 0.35 * state.lv.fspeed) * dt;
+    const fadeAt = x => clamp(1 - (x - (GAR.x + GAR.w - CR.w * 0.6)) / (CR.w * 0.7), 0, 1);
+    const prevFx = fork.x;
+    switch (fork.st) {
+      case 'idle':
+        fork.x = moveTo(fork.x, FORK_PARK, v);
+        if (state.built.forklift && isFull() && !busy) { busy = true; fork.st = 'go'; }
+        break;
+      case 'go':
+        fork.x = moveTo(fork.x, FORK_PICK, v);
+        if (fork.x === FORK_PICK) { fork.st = 'lift'; fork.t = 0; sfx.thunk(); }
+        break;
+      case 'lift':
+        fork.t += dt / 0.35; fork.lift = 16 * Math.min(1, fork.t);
+        crate.carried = true; crate.dy = -fork.lift;
+        if (fork.t >= 1) fork.st = 'out';
+        break;
+      case 'out':
+        fork.x = moveTo(fork.x, FORK_DOCK, v);
+        crate.x = fork.x - 2 - CR.w; crate.alpha = fadeAt(crate.x);
+        if (fork.x === FORK_DOCK) { shipCrate(); fork.st = 'load'; fork.t = 0; }
+        break;
+      case 'load':
+        fork.t += dt / 0.35;
+        if (fork.t >= 1) fork.st = 'back';
+        break;
+      case 'back':
+        fork.x = moveTo(fork.x, FORK_PICK, v);
+        crate.x = fork.x - 2 - CR.w; crate.alpha = fadeAt(crate.x);
+        if (fork.x === FORK_PICK) { fork.st = 'lower'; fork.t = 0; }
+        break;
+      case 'lower':
+        fork.t += dt / 0.35; fork.lift = 16 * (1 - Math.min(1, fork.t)); crate.dy = -fork.lift;
+        if (fork.t >= 1) { crate.carried = false; crate.x = CR.x; crate.dy = 0; crate.alpha = 1; busy = false; crateFlash = 1; fork.st = 'idle'; sfx.thunk(); }
+        break;
+    }
+    fork.wheel += (fork.x - prevFx) / 9;
+
+    // camera: frame every machine that exists, ease toward it (this is the zoom-out)
+    const b = state.built;
+    const minX = b.hopper ? -430 : b.pusher ? PUSH.x - 30 : -60;
+    const maxX = b.tower ? TOWER.x + 50 : b.dock ? TRK.x + 270 : b.forklift ? GAR.x + GAR.w + 20 : CR.x + CR.w + 40;
+    const minY = b.brain ? BR.y - 80 : b.hopper ? ELV.top - 40 : b.furnace ? FUR.top - 100 : -6;
+    const maxY = b.boiler ? BASE_Y + 26 : FLOOR + 24;
+    const s = Math.min(W2 / (maxX - minX), H2 / (maxY - minY)) * 0.97;
+    const tcx = (minX + maxX) / 2, tcy = (minY + maxY) / 2;
+    if (!cam.init) { cam.s = s; cam.cx = tcx; cam.cy = tcy; cam.init = true; }
+    const k = 1 - Math.exp(-dt * 1.4);
+    cam.s = lerp(cam.s, s, k); cam.cx = lerp(cam.cx, tcx, k); cam.cy = lerp(cam.cy, tcy, k);
+    cam.offX = W2 / 2 - cam.cx * cam.s; cam.offY = H2 / 2 - cam.cy * cam.s;
+  }
+
+  // ---------- drawing ----------
+  // canvas text with fixed-width digits, so the crate counter does not wobble
+  function tabW(ctx, str) { const d = ctx.measureText('0').width; let w = 0; for (const ch of str) w += ch >= '0' && ch <= '9' ? d : ctx.measureText(ch).width; return w; }
+  function tabText(ctx, str, x, y) {
+    const d = ctx.measureText('0').width; ctx.textAlign = 'left';
+    for (const ch of str) { const cw = ctx.measureText(ch).width, dig = ch >= '0' && ch <= '9'; ctx.fillText(ch, dig ? x + (d - cw) / 2 : x, y); x += dig ? d : cw; }
+  }
+  function crateLabel(ctx, cx, y) {
+    ctx.fillStyle = C('label', .85); ctx.font = '600 10px system-ui,sans-serif';
+    const cap = fmtInt(state.crate.cap), fill = fmtInt(state.crate.fill), pre = 'CRATE ', mid = ' / ';
+    const fw = tabW(ctx, fill), sw = Math.max(fw, tabW(ctx, ghostOf(cap)));
+    let x = cx - (tabW(ctx, pre) + sw + tabW(ctx, mid) + tabW(ctx, cap)) / 2;
+    tabText(ctx, pre, x, y); x += tabW(ctx, pre);
+    tabText(ctx, fill, x + sw - fw, y); x += sw;
+    tabText(ctx, mid, x, y); x += tabW(ctx, mid);
+    tabText(ctx, cap, x, y);
+    ctx.textAlign = 'center';
+  }
+  function label(ctx, txt, x, y, col) {
+    ctx.fillStyle = col || C('label', .85); ctx.font = '600 10px system-ui,sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(txt, x, y);
+  }
+  function drawCrateBox(ctx) {
+    if (crate.alpha <= 0) return;
+    const x = crate.x, top = CR.top + crate.dy, full = isFull() && !crate.carried;
+    ctx.save();
+    ctx.globalAlpha = crate.alpha;
+    if (manual && manual.ph === 'out') { ctx.beginPath(); ctx.rect(x - 50, -2000, CR.w + 100, FLOOR + 2000); ctx.clip(); }
+    if (crateFlash > 0 || full) {
+      ctx.save(); ctx.globalCompositeOperation = T.blend;
+      const a = full ? 0.18 + 0.14 * Math.sin(blink * 6) : crateFlash * 0.5;
+      const col = full ? T.c.warn : T.c.glowHi;
+      const bf = ctx.createRadialGradient(x + CR.w / 2, top + PILE_H / 2, 0, x + CR.w / 2, top + PILE_H / 2, CR.w);
+      bf.addColorStop(0, `rgba(${col},${a})`); bf.addColorStop(1, `rgba(${col},0)`);
+      ctx.fillStyle = bf; ctx.fillRect(x - CR.w, top - CR.w, CR.w * 3, CR.w * 3);
+      ctx.restore();
+    }
+    ctx.fillStyle = C('void', .85); ctx.fillRect(x, top, CR.w, PILE_H);
+    ctx.drawImage(pileCv, x, top, CR.w, PILE_H);
+    ctx.strokeStyle = C('metal', .10); ctx.lineWidth = 1;
+    ctx.beginPath(); for (let i = 1; i < 3; i++) { ctx.moveTo(x + 2, top + PILE_H * i / 3); ctx.lineTo(x + CR.w - 2, top + PILE_H * i / 3); } ctx.stroke();
+    ctx.strokeStyle = full ? `rgba(${T.c.warn},${0.7 + 0.3 * Math.sin(blink * 6)})` : `rgba(${T.c.edge},${0.75 + crateFlash * 0.25})`;
+    ctx.lineWidth = 2; ctx.lineJoin = 'round';
+    ctx.strokeRect(x, top, CR.w, PILE_H);
+    ctx.fillStyle = C('fill2');
+    ctx.fillRect(x - 2, top - 2, 6, PILE_H + 4); ctx.fillRect(x + CR.w - 4, top - 2, 6, PILE_H + 4);
+    ctx.restore();
+  }
+  // ---------- machines 5 to 10 ----------
+  function miniCrate(ctx, x, y, w, h) {
+    ctx.fillStyle = C('fill2'); ctx.strokeStyle = C('edge'); ctx.lineWidth = 1.2;
+    ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h);
+    ctx.strokeStyle = C('edge', .45); ctx.beginPath(); ctx.moveTo(x, y + h / 2); ctx.lineTo(x + w, y + h / 2); ctx.stroke();
+    ctx.fillStyle = C('clip', .5); ctx.fillRect(x + 4, y + 3, w - 8, 3);
+  }
+  function drawHopper(ctx) {
+    ctx.save(); ctx.globalAlpha = 1 - intro.hopper * 0.6;
+    // scrap heap on the floor
+    ctx.fillStyle = C('mid'); ctx.strokeStyle = C('edge'); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-412, FLOOR);
+    for (let i = 0; i <= 10; i++) ctx.lineTo(-412 + i * 7, FLOOR - Math.sin(i / 10 * Math.PI) * 30 - (i % 2) * 4);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C('mid2'); for (let i = 0; i < 9; i++) ctx.fillRect(-406 + ((i * 23) % 56), FLOOR - 8 - ((i * 11) % 18), 4, 3);
+    // bucket elevator: full buckets ride up the right side, empty ones come down the left
+    const ex = ELV.x, ew = 26, H = FLOOR - ELV.top - 16, gap = 22;
+    ctx.fillStyle = C('fillDark'); ctx.strokeStyle = C('edge');
+    ctx.fillRect(ex - ew / 2, ELV.top, ew, FLOOR - ELV.top); ctx.strokeRect(ex - ew / 2, ELV.top, ew, FLOOR - ELV.top);
+    ctx.save(); ctx.beginPath(); ctx.rect(ex - ew / 2, ELV.top, ew, FLOOR - ELV.top); ctx.clip();
+    for (let k = 0; k < H / gap + 1; k++) {
+      const d = ((k * gap + elvOff) % H + H) % H;
+      ctx.fillStyle = C('metal', .8); ctx.fillRect(ex + 2, FLOOR - 10 - d, 9, 6);
+      ctx.fillStyle = C('mid2'); ctx.fillRect(ex + 3, FLOOR - 13 - d, 7, 3);
+      ctx.fillStyle = C('metal', .4); ctx.fillRect(ex - 11, ELV.top + 6 + d, 9, 6);
+    }
+    ctx.restore();
+    ctx.save(); ctx.translate(ex, ELV.top); ctx.rotate(elvOff / 10);
+    ctx.strokeStyle = C('mid2'); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 11, 0, TAU); ctx.moveTo(-9, 0); ctx.lineTo(9, 0); ctx.stroke();
+    ctx.restore();
+    ctx.strokeStyle = C('fill2'); ctx.lineWidth = 6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(ex + 12, ELV.top + 2); ctx.lineTo(HOP.x - HOP.w / 2 + 10, HOP.top - 6); ctx.stroke();
+    // hopper on legs, funnel, and the chute down to the furnace
+    ctx.fillStyle = C('fill');
+    for (const lx of [HOP.x - HOP.w / 2 + 6, HOP.x + HOP.w / 2 - 12]) ctx.fillRect(lx, HOP.top + 30, 6, FLOOR - HOP.top - 30);
+    ctx.fillStyle = C('fill2'); ctx.strokeStyle = C('edge'); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(HOP.x - HOP.w / 2, HOP.top); ctx.lineTo(HOP.x + HOP.w / 2, HOP.top); ctx.lineTo(HOP.x + 10, HOP.bot); ctx.lineTo(HOP.x - 10, HOP.bot); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C('mid'); ctx.beginPath(); ctx.moveTo(HOP.x - HOP.w / 2 + 5, HOP.top);
+    for (let i = 0; i <= 6; i++) ctx.lineTo(HOP.x - HOP.w / 2 + 5 + i * (HOP.w - 10) / 6, HOP.top - (i % 2 ? 6 : 2));
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = C('fill2'); ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.moveTo(HOP.x, HOP.bot); ctx.lineTo(-36, FUR.wy - 22); ctx.stroke();
+    ctx.strokeStyle = hopGlow > 0 ? hotColor(0.5, 0.25 + 0.6 * hopGlow) : C('edge', .45); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(HOP.x, HOP.bot); ctx.lineTo(-36, FUR.wy - 22); ctx.stroke();
+    ctx.restore();
+    label(ctx, 'SCRAP HOPPER', ELV.x + 30, FLOOR + 16);
+  }
+  function drawGauge(ctx) {
+    const { x, y, r } = GAUGE, a0 = Math.PI * 0.75, span = Math.PI * 1.5, ang = p => a0 + span * clamp(p, 0, 1);
+    const [lo, hi] = zoneOf(), p = state.pressure, inZone = p >= lo && p <= hi;
+    ctx.strokeStyle = C('mid'); ctx.lineWidth = 5; ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(BOIL.x + BOIL.w - 4, y); ctx.lineTo(x - r, y); ctx.stroke();
+    ctx.fillStyle = C('fillDark'); ctx.strokeStyle = inZone ? C('ok') : C('edge'); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.stroke();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = C('mid', .5); ctx.beginPath(); ctx.arc(x, y, r - 7, a0, a0 + span); ctx.stroke();
+    ctx.strokeStyle = C('ok', .95); ctx.beginPath(); ctx.arc(x, y, r - 7, ang(lo), ang(hi)); ctx.stroke();
+    ctx.strokeStyle = C('warn', .95); ctx.beginPath(); ctx.arc(x, y, r - 7, ang(0.985), ang(1)); ctx.stroke();
+    const a = ang(p);
+    ctx.strokeStyle = C('metalHi'); ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * (r - 5), y + Math.sin(a) * (r - 5)); ctx.stroke();
+    ctx.fillStyle = C('metal'); ctx.beginPath(); ctx.arc(x, y, 3.2, 0, TAU); ctx.fill();
+    if (inZone && !state.built.governor) {
+      ctx.save(); ctx.globalCompositeOperation = T.blend;
+      ctx.strokeStyle = C('ok', 0.3 + 0.3 * Math.sin(blink * 8)); ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(x, y, r + 5, 0, TAU); ctx.stroke(); ctx.restore();
+      label(ctx, 'CLICK TO VENT', x, y - r - 12, C('ok', 0.6 + 0.4 * Math.sin(blink * 6)));
+    }
+  }
+  function drawMotor(ctx) {
+    const x = MOTOR.x, y = MOTOR.y, boost = state.boost > 0;
+    if (boost) {
+      ctx.save(); ctx.globalCompositeOperation = T.blend;
+      const g = ctx.createRadialGradient(x + 60, y + 20, 0, x + 60, y + 20, 90);
+      g.addColorStop(0, C('glow', 0.25 * state.boostQ * T.glow + 0.05)); g.addColorStop(1, C('glow', 0));
+      ctx.fillStyle = g; ctx.fillRect(x - 40, y - 70, 200, 180); ctx.restore();
+    }
+    ctx.fillStyle = C('fill2'); ctx.strokeStyle = C('edge'); ctx.lineWidth = 1.5;
+    roundRect(ctx, x, y + 8, 56, 26, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C('fill'); ctx.fillRect(x + 2, y + 34, 140, 6);
+    const fx = x + 104, fy = y + 14, cr = 9, ca = motorAng;
+    const px = fx + Math.cos(ca) * cr, py = fy + Math.sin(ca) * cr;
+    ctx.strokeStyle = C('metal'); ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + 56, y + 21); ctx.lineTo(x + 70 + Math.cos(ca) * cr * 0.8, y + 21); ctx.lineTo(px, py); ctx.stroke();
+    ctx.save(); ctx.translate(fx, fy); ctx.rotate(ca);
+    ctx.strokeStyle = boost ? C('accent') : C('mid2'); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 18, 0, TAU); ctx.stroke();
+    for (let i = 0; i < 4; i++) { ctx.rotate(TAU / 4); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(18, 0); ctx.stroke(); }
+    ctx.restore();
+  }
+  function drawGovernor(ctx) {
+    ctx.save(); ctx.globalAlpha = 1 - intro.governor * 0.6;
+    const x = GOV.x, top = GOV.top, L = 42, s = Math.sin(govSpread), c = Math.cos(govSpread), sleeve = top + L * c * 1.6;
+    ctx.fillStyle = C('fill2'); ctx.strokeStyle = C('edge'); ctx.lineWidth = 1.5;
+    roundRect(ctx, x - 24, BASE_Y - 26, 48, 26, 3); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = C('mid'); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 24, BASE_Y - 13); ctx.lineTo(BOIL.x + BOIL.w - 20, BASE_Y - 13); ctx.lineTo(BOIL.x + BOIL.w - 20, BOIL.bot - 8); ctx.stroke();
+    ctx.strokeStyle = C('mid2'); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, BASE_Y - 26); ctx.lineTo(x, top - 6); ctx.stroke();
+    const balls = [1, -1].map(k => ({ k, bx: x + k * L * s * Math.cos(govAng), by: top + L * c, d: k * Math.sin(govAng) })).sort((a, b) => a.d - b.d);
+    for (const b of balls) {
+      ctx.strokeStyle = C('mid2'); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(b.bx, b.by); ctx.lineTo(x, sleeve); ctx.stroke();
+      ctx.fillStyle = b.d > 0 ? C('metalHi') : C('metal', .75);
+      ctx.beginPath(); ctx.arc(b.bx, b.by, 7 + b.d * 1.6, 0, TAU); ctx.fill();
+    }
+    ctx.fillStyle = C('mid'); ctx.fillRect(x - 6, sleeve - 4, 12, 8);
+    ctx.fillStyle = ventFlash > 0 ? C('ok') : C('accent'); ctx.beginPath(); ctx.arc(x, top - 6, 4, 0, TAU); ctx.fill();
+    ctx.restore();
+    label(ctx, 'GOVERNOR', x, BASE_Y + 16);
+  }
+  function drawBasement(ctx) {
+    ctx.save(); ctx.globalAlpha = 1 - intro.boiler * 0.6;
+    const L = -70, R = 520;
+    ctx.fillStyle = C('void', .5); ctx.fillRect(L, FLOOR + 8, R - L, BASE_Y - FLOOR - 8);
+    ctx.strokeStyle = C('edge', .5); ctx.lineWidth = 1.5;
+    ctx.strokeRect(L, FLOOR + 8, R - L, BASE_Y - FLOOR - 8);
+    ctx.beginPath(); ctx.moveTo(L - 30, BASE_Y); ctx.lineTo(R + 30, BASE_Y); ctx.stroke();
+    // firebox, lit by the furnace's waste heat
+    const fl = 0.75 + 0.25 * Math.sin(blink * 11) * Math.sin(blink * 6.1);
+    ctx.fillStyle = C('fillDark'); ctx.strokeStyle = C('edge');
+    roundRect(ctx, BOIL.x + 30, BOIL.bot, BOIL.w - 60, BASE_Y - BOIL.bot, 4); ctx.fill(); ctx.stroke();
+    ctx.save(); ctx.globalCompositeOperation = T.blend;
+    for (let i = 0; i < 4; i++) { ctx.fillStyle = hotColor(0.6 + 0.1 * i, 0.55 * fl); ctx.fillRect(BOIL.x + 52 + i * 42, BOIL.bot + 24, 26, 30); }
+    const fg = ctx.createRadialGradient(BOIL.x + BOIL.w / 2, BOIL.bot + 38, 0, BOIL.x + BOIL.w / 2, BOIL.bot + 38, 150);
+    fg.addColorStop(0, hotColor(0.7, 0.22 * fl * T.glow + 0.04)); fg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = fg; ctx.fillRect(BOIL.x - 110, BOIL.bot - 110, BOIL.w + 220, 260);
+    ctx.restore();
+    // tank with rivets and bands
+    const tg = ctx.createLinearGradient(0, BOIL.top, 0, BOIL.bot);
+    tg.addColorStop(0, C('fill2')); tg.addColorStop(0.5, C('fill')); tg.addColorStop(1, C('fillDark'));
+    ctx.fillStyle = tg; ctx.strokeStyle = C('edge'); ctx.lineWidth = 1.5;
+    roundRect(ctx, BOIL.x, BOIL.top, BOIL.w, BOIL.bot - BOIL.top, 38); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C('metal', .5);
+    for (let x = BOIL.x + 40; x < BOIL.x + BOIL.w - 30; x += 22) { ctx.fillRect(x, BOIL.top + 6, 2, 2); ctx.fillRect(x, BOIL.bot - 8, 2, 2); }
+    ctx.strokeStyle = C('edge', .45); ctx.lineWidth = 1;
+    for (const x of [BOIL.x + 80, BOIL.x + 140, BOIL.x + 200]) { ctx.beginPath(); ctx.moveTo(x, BOIL.top + 1); ctx.lineTo(x, BOIL.bot - 1); ctx.stroke(); }
+    // pressure shows as heat in the tank
+    ctx.save(); ctx.globalCompositeOperation = T.blend;
+    ctx.fillStyle = hotColor(0.5, 0.12 * state.pressure * T.glow); roundRect(ctx, BOIL.x + 4, BOIL.top + 4, BOIL.w - 8, BOIL.bot - BOIL.top - 8, 34); ctx.fill();
+    ctx.restore();
+    // safety valve
+    const vx = BOIL.x + 210, lift = popT * 8;
+    ctx.fillStyle = C('mid'); ctx.fillRect(vx - 4, BOIL.top - 12 - lift, 8, 12 + lift); ctx.fillRect(vx - 9, BOIL.top - 16 - lift, 18, 5);
+    // steam pipe up through the floor to the motor
+    ctx.strokeStyle = C('mid'); ctx.lineWidth = 7; ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(BOIL.x + 40, BOIL.top + 8); ctx.lineTo(BOIL.x + 40, MOTOR.y + 21); ctx.lineTo(MOTOR.x + 4, MOTOR.y + 21); ctx.stroke();
+    if (state.boost > 0) {
+      ctx.save(); ctx.globalCompositeOperation = T.blend; ctx.setLineDash([4, 12]); ctx.lineDashOffset = -motorAng * 12;
+      ctx.strokeStyle = C('metalHi', .7); ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(BOIL.x + 40, BOIL.top + 8); ctx.lineTo(BOIL.x + 40, MOTOR.y + 21); ctx.lineTo(MOTOR.x + 4, MOTOR.y + 21); ctx.stroke(); ctx.restore();
+    }
+    drawGauge(ctx);
+    ctx.restore();
+    label(ctx, 'STEAM BOILER', BOIL.x + BOIL.w / 2, BASE_Y + 16);
+    if (state.built.governor) drawGovernor(ctx);
+    ctx.save(); ctx.globalAlpha = 1 - intro.boiler * 0.6; drawMotor(ctx); ctx.restore();
+  }
+  function drawDock(ctx) {
+    ctx.save(); ctx.globalAlpha = 1 - intro.dock * 0.6;
+    const tr = state.truck, x0 = GAR.x + GAR.w + 12, x1 = TRK.x + 250;
+    // canopy with a reputation meter
+    ctx.fillStyle = C('fill'); ctx.strokeStyle = C('edge'); ctx.lineWidth = 1.5;
+    ctx.fillRect(x0, FLOOR - 176, x1 - x0, 8); ctx.strokeRect(x0, FLOOR - 176, x1 - x0, 8);
+    ctx.fillRect(x0, FLOOR - 168, 6, 168); ctx.fillRect(x1 - 6, FLOOR - 168, 6, 168);
+    const mx = TRK.x + 20, mw = 200;
+    ctx.fillStyle = C('void', .8); roundRect(ctx, mx, FLOOR - 206, mw, 12, 6); ctx.fill();
+    ctx.fillStyle = state.rep > 0.02 ? C('accent', .9) : C('mid', .5); roundRect(ctx, mx, FLOOR - 206, Math.max(12, mw * state.rep), 12, 6); ctx.fill();
+    label(ctx, 'REPUTATION', mx + mw / 2, FLOOR - 212);
+    // crates waiting for the next truck
+    for (let i = 0; i < Math.min(4, tr.pending); i++) miniCrate(ctx, x0 + 14 + (i % 2) * 34, FLOOR - 28 - Math.floor(i / 2) * 28, 30, 28);
+    // truck: drives off when dispatched, comes back empty
+    let off = 0;
+    if (tr.away > 0) { const gone = Math.max(1, truckT0) - tr.away; off = tr.away < 2.5 ? 560 * Math.pow(tr.away / 2.5, 2) : Math.min(1200, 560 * Math.pow(gone / 2.2, 2)); }
+    const tx = TRK.x + off;
+    ctx.globalAlpha *= clamp(1 - (off - 200) / 500, 0, 1);
+    ctx.fillStyle = C('fillDark'); ctx.strokeStyle = C('edge');
+    ctx.fillRect(tx, FLOOR - 48, 236, 22); ctx.strokeRect(tx, FLOOR - 48, 236, 22);
+    ctx.fillStyle = C('fill2'); ctx.fillRect(tx, FLOOR - 56, 166, 8); ctx.strokeRect(tx, FLOOR - 56, 166, 8);
+    for (let i = 0; i < tr.n; i++) miniCrate(ctx, tx + 6 + i * 53, FLOOR - 96, 48, 40);
+    ctx.fillStyle = C('fill2'); roundRect(ctx, tx + 170, FLOOR - 96, 64, 70, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C('glowHi', .35); roundRect(ctx, tx + 196, FLOOR - 88, 30, 22, 4); ctx.fill();
+    ctx.fillStyle = C('accent', .9); ctx.fillRect(tx + 230, FLOOR - 44, 6, 6);
+    for (const wx of [tx + 34, tx + 124, tx + 204]) {
+      ctx.save(); ctx.translate(wx, FLOOR - 14); ctx.rotate(off / 14);
+      ctx.fillStyle = C('void'); ctx.strokeStyle = C('mid2'); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 13, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-8, 0); ctx.lineTo(8, 0); ctx.moveTo(0, -8); ctx.lineTo(0, 8); ctx.stroke();
+      ctx.restore();
+    }
+    if (off > 0 && Math.random() < 0.3) puff(tx - 4, FLOOR - 30, 1, 10, 0.7);
+    ctx.restore();
+    if (tr.away <= 0 && tr.n >= TRUCK_CAP && !state.built.tower) label(ctx, 'FULL · CLICK TO DISPATCH', TRK.x + 118, FLOOR - 112, C('warn', 0.6 + 0.4 * Math.sin(blink * 6)));
+    label(ctx, 'LOADING DOCK', TRK.x + 118, FLOOR + 16);
+  }
+  function drawTower(ctx) {
+    ctx.save(); ctx.globalAlpha = 1 - intro.tower * 0.6;
+    const x = TOWER.x, top = 70;
+    ctx.strokeStyle = C('fill2'); ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 24, FLOOR); ctx.lineTo(x - 9, top); ctx.moveTo(x + 24, FLOOR); ctx.lineTo(x + 9, top); ctx.stroke();
+    ctx.lineWidth = 1.4; ctx.strokeStyle = C('mid', .8); ctx.beginPath();
+    const wAt = y => 9 + 15 * (y - top) / (FLOOR - top);
+    for (let y = FLOOR; y - 34 > top; y -= 34) { ctx.moveTo(x - wAt(y), y); ctx.lineTo(x + wAt(y - 34), y - 34); ctx.moveTo(x + wAt(y), y); ctx.lineTo(x - wAt(y - 34), y - 34); }
+    ctx.stroke();
+    ctx.fillStyle = C('fillDark'); ctx.strokeStyle = C('edge'); ctx.lineWidth = 1.5;
+    roundRect(ctx, x - 22, top - 34, 44, 34, 4); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C('glowHi', 0.3 + 0.15 * Math.sin(blink * 2)); ctx.fillRect(x - 15, top - 27, 30, 12);
+    ctx.strokeStyle = C('mid2'); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, top - 34); ctx.lineTo(x, top - 72); ctx.stroke();
+    const on = Math.sin(blink * 4) > 0.5 || radio > 0;
+    ctx.fillStyle = on ? C('warn') : C('warn', .3); ctx.beginPath(); ctx.arc(x, top - 74, 4, 0, TAU); ctx.fill();
+    for (let k = 0; k < 3; k++) {
+      const a = radio * (1 - k * 0.25); if (a <= 0) continue;
+      ctx.strokeStyle = C('glowHi', 0.6 * a); ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(x, top - 74, 16 + (1 - radio) * 120 + k * 26, -Math.PI * 0.85, -Math.PI * 0.15); ctx.stroke();
+    }
+    ctx.restore();
+    label(ctx, 'DISPATCH', x, FLOOR + 16);
+  }
+  function drawBrainCables(ctx) {
+    ctx.save(); ctx.globalAlpha = 1 - intro.brain * 0.6;
+    // two columns hold the roof deck
+    ctx.fillStyle = C('fill', .7);
+    for (const cx of [BR.x - 96, BR.x + 90]) ctx.fillRect(cx, BR.y + 54, 6, FLOOR - BR.y - 54);
+    ctx.fillStyle = C('fill2'); ctx.strokeStyle = C('edge'); ctx.lineWidth = 1.5;
+    ctx.fillRect(BR.x - 110, BR.y + 46, 220, 9); ctx.strokeRect(BR.x - 110, BR.y + 46, 220, 9);
+    const ends = [[DIE.x + DIE.w / 2, WY - DIE.h / 2], [FUR.x + FUR.w / 2 + 20, FUR.top], [GAR.x + 70, FLOOR - 150]];
+    if (state.built.dock) ends.push([TRK.x + 120, FLOOR - 176]);
+    const path = (ex, ey) => { ctx.beginPath(); ctx.moveTo(BR.x, BR.y + 34); ctx.bezierCurveTo(BR.x, BR.y + 120, ex, ey - 120, ex, ey); };
+    for (const [ex, ey] of ends) { ctx.strokeStyle = C('mid', .55); ctx.lineWidth = 2; path(ex, ey); ctx.stroke(); }
+    ctx.globalCompositeOperation = T.blend; ctx.setLineDash([3, 22]); ctx.lineDashOffset = -brainOff;
+    for (const [ex, ey] of ends) { ctx.strokeStyle = C('glowHi', state.oc > 0 ? 0.95 : 0.35 + 0.4 * state.charge); ctx.lineWidth = 2.6; path(ex, ey); ctx.stroke(); }
+    ctx.restore();
+  }
+  function drawBrainCore(ctx) {
+    const { x, y } = BR, oc = state.oc > 0, ch = state.charge;
+    ctx.save(); ctx.globalAlpha = 1 - intro.brain * 0.6;
+    ctx.globalCompositeOperation = T.blend;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, 120);
+    g.addColorStop(0, C('glow', (0.12 + 0.3 * (oc ? 1 : ch * 0.6) + ocFlash * 0.4) * T.glow + 0.05)); g.addColorStop(1, C('glow', 0));
+    ctx.fillStyle = g; ctx.fillRect(x - 120, y - 120, 240, 240);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = C('fillDark'); ctx.strokeStyle = C('edge'); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(x, y, 34, 0, TAU); ctx.fill(); ctx.stroke();
+    const cg = ctx.createRadialGradient(x - 6, y - 6, 2, x, y, 26);
+    cg.addColorStop(0, C('core', 0.95)); cg.addColorStop(0.5, C('glowHi', 0.4 + 0.6 * (oc ? 1 : ch))); cg.addColorStop(1, C('glow', 0.2));
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(x, y, 26, 0, TAU); ctx.fill();
+    for (let k = 0; k < 3; k++) {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(brainAng * (k % 2 ? -1 : 1) * (0.6 + k * 0.3) + k);
+      ctx.strokeStyle = C(k === 0 ? 'accent' : 'metal', 0.45 + 0.4 * (oc ? 1 : ch)); ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(0, 0, 52 + k * 9, 14 + k * 5, 0, 0, TAU); ctx.stroke();
+      ctx.restore();
+    }
+    const frac = oc ? state.oc / ocLen() : ch;
+    ctx.strokeStyle = oc ? C('accent') : ch >= 1 ? C('ok') : C('metal', .8); ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(x, y, 41, -Math.PI / 2, -Math.PI / 2 + TAU * frac); ctx.stroke();
+    ctx.restore();
+    label(ctx, 'FACTORY BRAIN', x, y + 72);
+    if (!oc && ch >= 1 && state.lv.autonomy < 3) label(ctx, 'CLICK TO OVERCLOCK', x, y - 66, C('ok', 0.6 + 0.4 * Math.sin(blink * 6)));
+  }
+  function drawSteamAndTutorial(ctx) {
+    for (const m of steam) { ctx.fillStyle = C('metalHi', 0.2 * m.life / m.max); ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, TAU); ctx.fill(); }
+    if (tutPt) {
+      const p = spots()[tutPt]; if (!p) return;
+      const k = (blink * 0.9) % 1, px = 1 / cam.s;
+      ctx.strokeStyle = C('accent', 1 - k); ctx.lineWidth = 3 * px;
+      ctx.beginPath(); ctx.arc(p[0], p[1], (24 + k * 34) * px, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = C('accent', .95); ctx.lineWidth = 2 * px;
+      ctx.beginPath(); ctx.arc(p[0], p[1], 20 * px, 0, TAU); ctx.stroke();
+    }
+  }
+  function drawForklift(ctx) {
+    const fx = fork.x, y = FLOOR, ly = y - 6 - fork.lift;
+    const moving = fork.st === 'go' || fork.st === 'out' || fork.st === 'back' || (fork.st === 'idle' && fork.x !== FORK_PARK);
+    ctx.save();
+    ctx.globalAlpha = 1 - intro.forklift * 0.6;
+    // mast and forks
+    ctx.fillStyle = C('fill2'); ctx.fillRect(fx - 3, y - 86, 7, 82);
+    ctx.strokeStyle = C('metal'); ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(fx - 52, ly); ctx.lineTo(fx, ly); ctx.stroke();
+    ctx.fillStyle = C('mid'); ctx.fillRect(fx - 5, ly - 26, 6, 26);
+    // body
+    ctx.fillStyle = C('fill'); ctx.strokeStyle = C('mid2'); ctx.lineWidth = 1.5;
+    roundRect(ctx, fx + 4, y - 46, 66, 32, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = C('fill2'); roundRect(ctx, fx + 54, y - 52, 18, 38, 4); ctx.fill();
+    // cabin cage
+    ctx.strokeStyle = C('mid2'); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(fx + 14, y - 46); ctx.lineTo(fx + 18, y - 84); ctx.lineTo(fx + 52, y - 84); ctx.lineTo(fx + 54, y - 46); ctx.stroke();
+    // beacon
+    const on = moving && Math.sin(blink * 10) > 0;
+    ctx.fillStyle = on ? C('accent') : C('accentDim');
+    ctx.beginPath(); ctx.arc(fx + 35, y - 88, 4, 0, TAU); ctx.fill();
+    if (on) { ctx.save(); ctx.globalCompositeOperation = T.blend; const g = ctx.createRadialGradient(fx + 35, y - 88, 0, fx + 35, y - 88, 30); g.addColorStop(0, C('accent', .5)); g.addColorStop(1, C('accent', 0)); ctx.fillStyle = g; ctx.fillRect(fx + 5, y - 118, 60, 60); ctx.restore(); }
+    // wheels
+    for (const wx of [fx + 20, fx + 58]) {
+      ctx.save(); ctx.translate(wx, y - 10); ctx.rotate(fork.wheel);
+      ctx.fillStyle = C('void'); ctx.strokeStyle = C('mid'); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 10, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.moveTo(0, -6); ctx.lineTo(0, 6); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function drawPendulum(ctx, P, phi, n, alpha, main) {
+    const bx = P.x + P.L * Math.sin(phi), by = P.y + P.L * Math.cos(phi);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = C('mid2'); ctx.lineWidth = main ? 3 : 2.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(P.x, P.y); ctx.lineTo(bx, by); ctx.stroke();
+    ctx.globalCompositeOperation = T.blend;
+    const gr = P.r * (2.6 + n * 1.4 + (main ? pushFlash * 2 : 0));
+    const g = ctx.createRadialGradient(bx, by, 0, bx, by, gr);
+    g.addColorStop(0, hotColor(n, 0.55 * Math.min(1, T.glow))); g.addColorStop(1, C('glow', 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, gr, 0, TAU); ctx.fill();
+    ctx.globalCompositeOperation = 'source-over';
+    const bg = ctx.createRadialGradient(bx - P.r * 0.4, by - P.r * 0.4, 1, bx, by, P.r);
+    bg.addColorStop(0, C('metalHi')); bg.addColorStop(1, C('mid2'));
+    ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(bx, by, P.r, 0, TAU); ctx.fill();
+    ctx.fillStyle = C('metal'); ctx.beginPath(); ctx.arc(P.x, P.y, 5, 0, TAU); ctx.fill();
+    ctx.restore();
+    return [bx, by];
+  }
+
+  function draw(dt, sig) {
+    const ctx = cx2;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W2, H2);
+    ctx.setTransform(DPR * cam.s, 0, 0, DPR * cam.s, DPR * cam.offX, DPR * cam.offY);
+    const n = clamp(sig / peakOf(sp), 0, 1);
+    const prod = producing();
+    const cx = DIE.x + DIE.w / 2;
+    const viewL = -cam.offX / cam.s - 20, viewR = (W2 - cam.offX) / cam.s + 20;
+
+    // floor
+    const fl = ctx.createLinearGradient(0, FLOOR, 0, FLOOR + 60);
+    fl.addColorStop(0, C('floor', .30)); fl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = fl; ctx.fillRect(viewL, FLOOR, viewR - viewL, 60);
+    ctx.strokeStyle = C('edge', .45); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(viewL, FLOOR); ctx.lineTo(viewR, FLOOR); ctx.stroke();
+    ctx.strokeStyle = C('edge', .12); ctx.lineWidth = 1;
+    ctx.beginPath(); for (let x = Math.floor(viewL / 40) * 40; x < viewR; x += 40) { ctx.moveTo(x, FLOOR + 2); ctx.lineTo(x - 14, FLOOR + 24); } ctx.stroke();
+
+    if (state.built.boiler) drawBasement(ctx);
+    if (state.built.brain) drawBrainCables(ctx);
+
+    // light spill from the bender
+    ctx.save(); ctx.globalCompositeOperation = T.blend;
+    const spill = ctx.createRadialGradient(cx, WY, 0, cx, WY, 240);
+    spill.addColorStop(0, `rgba(${T.c.glow},${(0.06 + dieGlow * 0.18 + n * 0.05) * T.glow})`); spill.addColorStop(1, C('glow', 0));
+    ctx.fillStyle = spill; ctx.fillRect(cx - 240, WY - 240, 480, 480);
+    ctx.restore();
+
+    // ---- dynamo frame and pendulums ----
+    ctx.fillStyle = C('fill'); ctx.strokeStyle = C('edge'); ctx.lineWidth = 1.5;
+    ctx.fillRect(-34, 28, 268, 10); ctx.strokeRect(-34, 28, 268, 10);
+    ctx.fillRect(-34, 38, 8, FLOOR - 38); ctx.fillRect(226, 38, 8, FLOOR - 38);
+    ctx.beginPath(); ctx.moveTo(-30, FLOOR); ctx.lineTo(-50, FLOOR); ctx.moveTo(230, FLOOR); ctx.lineTo(250, FLOOR); ctx.stroke();
+    // dynamo housing with a coil that glows with power
+    ctx.save();
+    roundRect(ctx, P1.x - 26, 12, 52, 30, 6); ctx.fillStyle = C('fillDark'); ctx.fill(); ctx.strokeStyle = C('mid'); ctx.stroke();
+    ctx.globalCompositeOperation = T.blend;
+    ctx.strokeStyle = hotColor(n, 0.35 + 0.6 * n); ctx.lineWidth = 2;
+    ctx.beginPath(); for (let i = 0; i < 6; i++) { const xx = P1.x - 18 + i * 7; ctx.moveTo(xx, 18); ctx.lineTo(xx + 4, 36); } ctx.stroke();
+    ctx.restore();
+    if (sp.B > 0.005) drawPendulum(ctx, P2, swing2(), n, clamp(sp.B * 6, 0, 1), false);
+    drawPendulum(ctx, P1, swing1(), n, 1, true);
+    label(ctx, 'DYNAMO', 100, FLOOR + 16);
+    if (!state.built.pusher && state.momentum < 0.45) label(ctx, 'Click to push', P1.x, P1.y + P1.L + 48, `rgba(${T.c.warn},${0.6 + 0.4 * Math.sin(blink * 5)})`);
+
+    // power cable from the dynamo to the bender, pulses travel with the power
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const cable = () => { ctx.beginPath(); ctx.moveTo(P1.x + 26, 26); ctx.lineTo(cx, 26); ctx.lineTo(cx, WY - DIE.h / 2); };
+    ctx.strokeStyle = C('fill'); ctx.lineWidth = 5; cable(); ctx.stroke();
+    ctx.globalCompositeOperation = T.blend;
+    ctx.setLineDash([6, 18]); ctx.lineDashOffset = -cableOff;
+    ctx.strokeStyle = hotColor(n, 0.3 + 0.7 * n); ctx.lineWidth = 2.5; cable(); ctx.stroke();
+    ctx.restore();
+
+    // ---- Auto-Pusher ----
+    if (state.built.pusher) {
+      ctx.save();
+      ctx.globalAlpha = 1 - intro.pusher * 0.6;
+      const py = PUSH.y, bodyR = PUSH.x + 70;
+      ctx.fillStyle = C('fill'); ctx.strokeStyle = C('mid'); ctx.lineWidth = 1.5;
+      roundRect(ctx, PUSH.x, py - 16, 70, 32, 6); ctx.fill(); ctx.stroke();
+      ctx.fillRect(PUSH.x + 26, py + 16, 14, FLOOR - py - 16);
+      const tip = Math.max(bodyR + 4, piston.tip || bodyR + 4);
+      ctx.strokeStyle = C('metal'); ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(bodyR, py); ctx.lineTo(tip, py); ctx.stroke();
+      ctx.fillStyle = (piston.st === 'hold' || piston.st === 'follow') ? C('core') : C('mid2');
+      ctx.fillRect(tip - 3, py - 9, 6, 18);
+      ctx.fillStyle = state.momentum < 0.75 ? C('accent') : C('ok');
+      ctx.beginPath(); ctx.arc(PUSH.x + 14, py - 6, 3, 0, TAU); ctx.fill();
+      ctx.restore();
+      label(ctx, 'AUTO-PUSHER', PUSH.x + 35, FLOOR + 16);
+    }
+
+    // ---- Wire Furnace on its mezzanine ----
+    if (state.built.furnace) {
+      ctx.save();
+      ctx.globalAlpha = 1 - intro.furnace * 0.6;
+      // slab and its legs onto the dynamo frame
+      ctx.fillStyle = C('fill2'); ctx.strokeStyle = C('edge'); ctx.lineWidth = 1.5;
+      ctx.fillRect(PILE.x - 18, FUR.slab, 270 - PILE.x + 18 + FUR.x, 12); ctx.strokeRect(PILE.x - 18, FUR.slab, 270 - PILE.x + 18 + FUR.x, 12);
+      ctx.fillStyle = C('fill');
+      for (const lx of [-20, 214]) ctx.fillRect(lx, FUR.slab + 12, 8, 28 - FUR.slab - 12);
+      ctx.strokeStyle = C('fill2'); ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(-30, 30); ctx.lineTo(PILE.x - 6, FUR.slab + 12); ctx.stroke();
+      ctx.lineWidth = 1.5;
+      if (!state.built.hopper) {
+      // scrap steel heap
+      ctx.fillStyle = C('mid'); ctx.strokeStyle = C('edge');
+      ctx.beginPath(); ctx.moveTo(PILE.x - 14, FUR.slab);
+      for (let i = 0; i <= 8; i++) { const x = PILE.x - 14 + i * (PILE.w + 28) / 8; ctx.lineTo(x, FUR.slab - Math.sin(i / 8 * Math.PI) * 22 - (i % 2) * 4); }
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = C('mid2');
+      for (let i = 0; i < 7; i++) ctx.fillRect(PILE.x - 6 + ((i * 37) % 34), FUR.slab - 6 - ((i * 13) % 14), 4, 3);
+      // stoker with a shovel
+      {
+        const t = shovelT < 0 ? -1 : shovelT;
+        let ang = -0.5;                                   // resting: shovel leaning down-left
+        if (t >= 0) ang = t < 0.25 ? lerp(-0.5, -1.15, t / 0.25) : t < 0.45 ? lerp(-1.15, 0.9, (t - 0.25) / 0.2) : lerp(0.9, -0.5, (t - 0.45) / 0.15);
+        const bend = t >= 0 && t < 0.3 ? 5 : 0;
+        const hx = WK.x, hy = FUR.slab - 46 + bend;       // head
+        ctx.strokeStyle = C('metalHi'); ctx.fillStyle = C('metalHi'); ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(hx, hy, 5, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(hx, hy + 5); ctx.lineTo(hx + bend * 0.6, FUR.slab - 20);
+        ctx.moveTo(hx + bend * 0.6, FUR.slab - 20); ctx.lineTo(hx - 6, FUR.slab); ctx.moveTo(hx + bend * 0.6, FUR.slab - 20); ctx.lineTo(hx + 7, FUR.slab); ctx.stroke();
+        // arms and shovel pivot around the hands
+        const px = hx + 4, py = hy + 14;
+        const ex = px + Math.cos(ang) * 30, ey = py - Math.sin(ang) * 30;
+        ctx.beginPath(); ctx.moveTo(hx, hy + 8); ctx.lineTo(px, py); ctx.stroke();
+        ctx.strokeStyle = C('mid2'); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(px - Math.cos(ang) * 8, py + Math.sin(ang) * 8); ctx.lineTo(ex, ey); ctx.stroke();
+        ctx.save(); ctx.translate(ex, ey); ctx.rotate(-ang);
+        ctx.fillStyle = C('metal'); ctx.fillRect(0, -4, 9, 8);
+        if (t >= 0.25 && t < 0.42) { ctx.fillStyle = C('mid'); ctx.fillRect(2, -7, 6, 4); }
+        ctx.restore();
+        if (state.steel < 0.25) label(ctx, 'Click to shovel', WK.x + 30, FUR.top - 18, C('warn', 0.6 + 0.4 * Math.sin(blink * 5)));
+      }
+      }
+      for (const c of chunks) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot); ctx.fillStyle = C('mid2'); ctx.fillRect(-c.r, -c.r * 0.7, c.r * 2, c.r * 1.4); ctx.restore(); }
+      ctx.lineWidth = 1.5;
+      // smoke
+      for (const m of smoke) { ctx.fillStyle = C('label', 0.18 * (m.life / m.max)); ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, TAU); ctx.fill(); }
+      // chimney and brick body
+      ctx.fillStyle = C('fillDark'); ctx.strokeStyle = C('edge');
+      ctx.fillRect(FUR.x, FUR.top - 70, 22, 70); ctx.strokeRect(FUR.x, FUR.top - 70, 22, 70);
+      roundRect(ctx, FUR.x - 6, FUR.top, FUR.w, FUR.slab - FUR.top, 8); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = C('edge', 0.35); ctx.lineWidth = 1;
+      ctx.beginPath();
+      for (let r = 0, y = FUR.top + 12; y < FUR.slab - 2; y += 12, r++) {
+        ctx.moveTo(FUR.x - 4, y); ctx.lineTo(FUR.x + FUR.w - 8, y);
+        for (let x = FUR.x + (r % 2 ? 6 : 18); x < FUR.x + FUR.w - 8; x += 24) { ctx.moveTo(x, y - 12); ctx.lineTo(x, y); }
+      }
+      ctx.stroke();
+      // glowing mouth
+      const mx = FUR.x + 22, my = FUR.wy - 22, mw = 46, mh = 34;
+      const mg = ctx.createLinearGradient(0, my, 0, my + mh);
+      const warm = Math.min(1, state.steel * 4);
+      ctx.fillStyle = C('void'); roundRect(ctx, mx, my, mw, mh, 6); ctx.fill();
+      mg.addColorStop(0, hotColor(1, 0.95 * warm)); mg.addColorStop(1, hotColor(0.35, 0.95 * warm));
+      ctx.fillStyle = mg; roundRect(ctx, mx, my, mw, mh, 6); ctx.fill();
+      if (state.steel <= 0) { ctx.fillStyle = C('label'); ctx.font = '600 10px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText('COLD', mx + mw / 2, my + mh / 2 + 3); }
+      // steel gauge on the furnace side
+      ctx.fillStyle = C('void'); ctx.fillRect(FUR.x + FUR.w - 18, FUR.top + 10, 6, 50);
+      ctx.fillStyle = state.steel < 0.25 ? C('warn') : C('accent');
+      ctx.fillRect(FUR.x + FUR.w - 18, FUR.top + 10 + 50 * (1 - state.steel), 6, 50 * state.steel);
+      ctx.globalCompositeOperation = T.blend;
+      const hg = ctx.createRadialGradient(mx + mw / 2, my + mh / 2, 0, mx + mw / 2, my + mh / 2, 120);
+      hg.addColorStop(0, hotColor(0.7, 0.35 * flick * T.glow)); hg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = hg; ctx.fillRect(mx - 120, my - 120, mw + 240, mh + 240);
+      ctx.globalCompositeOperation = 'source-over';
+      // wire: hot out of the furnace, cooling through the dies, down to the spool
+      const wx0 = FUR.x + FUR.w - 6, wy = FUR.wy;
+      const wg = ctx.createLinearGradient(wx0, 0, FUR.pulley, 0);
+      wg.addColorStop(0, warm > 0 ? hotColor(1, 1) : C('metal')); wg.addColorStop(0.45, warm > 0 ? hotColor(0.45, 1) : C('metal')); wg.addColorStop(1, C('metal'));
+      ctx.lineCap = 'round'; ctx.lineWidth = 2.4; ctx.strokeStyle = wg;
+      ctx.beginPath(); ctx.moveTo(wx0, wy); ctx.lineTo(FUR.pulley, wy); ctx.stroke();
+      ctx.strokeStyle = C('metal', 0.6); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(FUR.pulley + 8, wy + 8); ctx.lineTo(FUR.pulley + 8, SPOOL.y - Math.sqrt(COIL_R * COIL_R - (SPOOL.x - FUR.pulley - 8) ** 2)); ctx.stroke();
+      ctx.save(); ctx.globalCompositeOperation = T.blend;
+      ctx.setLineDash([3, 13]); ctx.lineDashOffset = -furnOff; ctx.lineWidth = 2.6;
+      ctx.strokeStyle = C('core', 0.9 * warm);
+      ctx.beginPath(); ctx.moveTo(wx0, wy); ctx.lineTo(FUR.pulley, wy); ctx.lineTo(FUR.pulley + 8, wy + 8); ctx.lineTo(FUR.pulley + 8, SPOOL.y - Math.sqrt(COIL_R * COIL_R - (SPOOL.x - FUR.pulley - 8) ** 2)); ctx.stroke();
+      ctx.restore();
+      // drawing dies with spinning rollers
+      for (const dx of DIES_X) {
+        ctx.fillStyle = C('fill'); ctx.fillRect(dx - 3, wy + 16, 6, FUR.slab - wy - 16);
+        ctx.fillStyle = C('fillDark'); ctx.strokeStyle = C('mid');
+        roundRect(ctx, dx - 13, wy - 16, 26, 32, 4); ctx.fill(); ctx.stroke();
+        for (const [ry, dir] of [[wy - 7, 1], [wy + 7, -1]]) {
+          ctx.save(); ctx.translate(dx, ry); ctx.rotate(furnOff / 6 * dir);
+          ctx.strokeStyle = C('mid2'); ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(0, 0, 5, 0, TAU); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.stroke();
+          ctx.restore();
+        }
+      }
+      // pulley
+      ctx.save(); ctx.translate(FUR.pulley, wy + 8); ctx.rotate(furnOff / 8);
+      ctx.strokeStyle = C('mid2'); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, 8, 0, TAU); ctx.moveTo(-6, 0); ctx.lineTo(6, 0); ctx.stroke();
+      ctx.restore();
+      ctx.restore();
+      label(ctx, 'WIRE FURNACE', FUR.x + 190, FUR.slab + 14);
+    }
+
+    if (state.built.hopper) drawHopper(ctx);
+
+    // ---- wire reel, straightener and drive rollers ----
+    {
+      const sx = SPOOL.x, sy = SPOOL.y;
+      // A-frame stand with a base plate
+      ctx.fillStyle = C('fill2');
+      roundRect(ctx, sx - 40, FLOOR - 7, 80, 7, 2); ctx.fill();
+      ctx.strokeStyle = C('fill2'); ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - 30, FLOOR - 6); ctx.moveTo(sx, sy); ctx.lineTo(sx + 30, FLOOR - 6); ctx.stroke();
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(sx - 21, FLOOR - 50); ctx.lineTo(sx + 21, FLOOR - 50); ctx.stroke();
+      ctx.fillStyle = C('mid'); for (const bx of [sx - 34, sx + 34]) { ctx.beginPath(); ctx.arc(bx, FLOOR - 3.5, 1.6, 0, TAU); ctx.fill(); }
+      ctx.save(); ctx.translate(sx, sy);
+      // back flange
+      const fg = ctx.createRadialGradient(0, 0, 8, 0, 0, 41);
+      fg.addColorStop(0, C('fill')); fg.addColorStop(1, C('fillDark'));
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(0, 0, 41, 0, TAU); ctx.fill();
+      ctx.strokeStyle = C('edge', .8); ctx.lineWidth = 2; ctx.stroke();
+      // wound wire: tight turns that roll as the wire pays out
+      ctx.save(); ctx.rotate(spoolAng);
+      for (let r = 12; r <= COIL_R; r += 1.6) {
+        const t = (r - 12) / (COIL_R - 12);
+        ctx.strokeStyle = `rgba(${T.c.metal},${0.16 + 0.34 * t})`; ctx.lineWidth = 1.1;
+        ctx.setLineDash([10 + r, 2.5]); ctx.lineDashOffset = r * 3;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+      ctx.globalCompositeOperation = T.blend;
+      ctx.strokeStyle = C('metalHi', .5); ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, 0, COIL_R - 1, -2.3, -1.2); ctx.stroke(); // sheen
+      ctx.globalCompositeOperation = 'source-over';
+      // front flange rim with bolts and spoke windows
+      ctx.strokeStyle = C('mid2'); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, 38, 0, TAU); ctx.stroke();
+      ctx.fillStyle = C('metal', .8);
+      for (let i = 0; i < 8; i++) { const a = i * TAU / 8; ctx.beginPath(); ctx.arc(Math.cos(a) * 34.5, Math.sin(a) * 34.5, 1.3, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = C('fill2'); ctx.beginPath(); ctx.arc(0, 0, 11, 0, TAU); ctx.fill();
+      ctx.strokeStyle = C('mid2'); ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = C('void');
+      for (let i = 0; i < 3; i++) { ctx.rotate(TAU / 3); ctx.beginPath(); ctx.arc(6.5, 0, 2.4, 0, TAU); ctx.fill(); }
+      ctx.restore();
+      ctx.fillStyle = C('metal'); ctx.beginPath(); ctx.arc(0, 0, 3.5, 0, TAU); ctx.fill();
+      ctx.restore();
+
+      // wire pays out from the top of the coil, straight along the feed line
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.strokeStyle = C('metal', .6); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(sx, FEED_Y); ctx.lineTo(DIE.x, FEED_Y); ctx.stroke();
+      ctx.globalCompositeOperation = T.blend;
+      ctx.setLineDash([3, 15]); ctx.lineDashOffset = -wireOff;
+      ctx.strokeStyle = C('metalHi', .9); ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.moveTo(sx, FEED_Y); ctx.lineTo(DIE.x, FEED_Y); ctx.stroke();
+      ctx.restore();
+
+      // straightener: a plate with staggered rollers that iron the coil's curl out of the wire
+      const px = ROLLER_X - 18, pw = 37;
+      ctx.fillStyle = C('fill'); ctx.fillRect(ROLLER_X - 3, FEED_Y + 16, 6, FLOOR - FEED_Y - 16);
+      ctx.fillStyle = C('fillDark'); ctx.strokeStyle = C('mid'); ctx.lineWidth = 1.2;
+      roundRect(ctx, px, FEED_Y - 18, pw, 36, 5); ctx.fill(); ctx.stroke();
+      const rollers = [[px + 7, -1], [px + 18.5, -1], [px + 30, -1], [px + 12.75, 1], [px + 24.25, 1]];
+      for (const [rx, side] of rollers) {
+        ctx.save(); ctx.translate(rx, FEED_Y + side * 6.5); ctx.rotate(rollAng * -side);
+        ctx.fillStyle = C('fill2'); ctx.strokeStyle = C('mid2'); ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(0, 0, 4.6, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-3.2, 0); ctx.lineTo(3.2, 0); ctx.stroke();
+        ctx.restore();
+      }
+      // drive rollers just before the bender
+      const dx = DIE.x - 22;
+      ctx.fillStyle = C('fill'); ctx.fillRect(dx - 2, FEED_Y + 14, 4, FLOOR - FEED_Y - 14);
+      for (const [ry, dir] of [[FEED_Y - 9, 1], [FEED_Y + 9, -1]]) {
+        ctx.save(); ctx.translate(dx, ry); ctx.rotate(rollAng * dir);
+        ctx.fillStyle = C('fill'); ctx.strokeStyle = C('mid'); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(0, 0, 8.5, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = C('mid2');
+        for (let i = 0; i < 3; i++) { ctx.rotate(TAU / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(7, 0); ctx.stroke(); }
+        ctx.restore();
+      }
+    }
+
+    // ---- bender ----
+    ctx.fillStyle = C('fill');
+    ctx.fillRect(DIE.x + 18, WY + DIE.h / 2, 10, FLOOR - WY - DIE.h / 2); ctx.fillRect(DIE.x + DIE.w - 28, WY + DIE.h / 2, 10, FLOOR - WY - DIE.h / 2);
+    ctx.save();
+    const dg = ctx.createLinearGradient(0, WY - DIE.h / 2, 0, WY + DIE.h / 2);
+    dg.addColorStop(0, C('fillDark')); dg.addColorStop(1, C('void'));
+    ctx.fillStyle = dg;
+    ctx.shadowColor = `rgba(${T.c.glow},${0.2 + dieGlow * 0.5})`; ctx.shadowBlur = (14 + dieGlow * 26) * T.glow;
+    roundRect(ctx, DIE.x, WY - DIE.h / 2, DIE.w, DIE.h, 10); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = `rgba(${T.c.edge},${0.6 + dieGlow * 0.4})`; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = C('metal', .10);
+    for (let x = DIE.x + 12; x < DIE.x + DIE.w - 6; x += 12) for (let y = WY - DIE.h / 2 + 12; y < WY + DIE.h / 2 - 6; y += 12) ctx.fillRect(x, y, 1.2, 1.2);
+    ctx.fillStyle = C('label', .8); ctx.font = '600 10px system-ui,sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText('BENDER', DIE.x + 10, WY - DIE.h / 2 + 16);
+    if (sp.M > 1.01) { ctx.textAlign = 'right'; ctx.fillStyle = C('accent'); ctx.fillText('×' + Math.round(sp.M), DIE.x + DIE.w - 10, WY - DIE.h / 2 + 16); }
+    if (!prod) { ctx.textAlign = 'center'; ctx.fillStyle = `rgba(${T.c.warn},${0.6 + 0.4 * Math.sin(blink * 6)})`; ctx.fillText('WAITING FOR CRATE', cx, WY + DIE.h / 2 - 10); }
+    ctx.restore();
+    strokeClip(ctx, cx, WY, 0, CLIP_S, C('metal', .08), 2, 1);
+    const R = CLIP_PTS.length - 1, k = Math.max(1, Math.floor(form * R)), end = R - k;
+    ctx.save();
+    ctx.translate(cx, WY);
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    // the clip grows from its outer tail, in line with the incoming wire
+    const seg = () => { ctx.beginPath(); ctx.moveTo(CLIP_PTS[R][0] * CLIP_S, CLIP_PTS[R][1] * CLIP_S); for (let i = R - 1; i >= end; i--) ctx.lineTo(CLIP_PTS[i][0] * CLIP_S, CLIP_PTS[i][1] * CLIP_S); };
+    ctx.strokeStyle = C('metal', .7); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(DIE.x - cx, FEED_Y - WY); ctx.lineTo(CLIP_PTS[R][0] * CLIP_S, CLIP_PTS[R][1] * CLIP_S); ctx.stroke();
+    // feed guide at the bender's mouth
+    ctx.fillStyle = C('fill2'); ctx.strokeStyle = C('mid'); ctx.lineWidth = 1;
+    roundRect(ctx, DIE.x - cx - 2, FEED_Y - WY - 6, 16, 12, 3); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = C('metal', .8); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(DIE.x - cx - 2, FEED_Y - WY); ctx.lineTo(DIE.x - cx + 14, FEED_Y - WY); ctx.stroke();
+    ctx.globalCompositeOperation = T.blend;
+    for (const [lw, a] of [[12, 0.06], [6, 0.14]]) { ctx.lineWidth = lw; ctx.strokeStyle = `rgba(${T.c.glow},${a})`; seg(); ctx.stroke(); }
+    ctx.lineWidth = 2.4; ctx.strokeStyle = hotColor(0.55 + 0.45 * n, 0.95); seg(); ctx.stroke();
+    if (prod) {
+      const tx = CLIP_PTS[end][0] * CLIP_S, ty = CLIP_PTS[end][1] * CLIP_S;
+      const tg = ctx.createRadialGradient(tx, ty, 0, tx, ty, 16);
+      tg.addColorStop(0, C('core', .95)); tg.addColorStop(0.3, C('glowHi', .45)); tg.addColorStop(1, C('glow', 0));
+      ctx.fillStyle = tg; ctx.beginPath(); ctx.arc(tx, ty, 16, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+    if (popFlash > 0) strokeClip(ctx, cx, WY, 0, CLIP_S * (1 + (1 - popFlash) * 0.15), `rgba(${T.c.core},${popFlash})`, 3, 1);
+
+    // ---- conveyor ----
+    ctx.fillStyle = C('fill');
+    for (let x = BELT_X0 + 30; x < BELT_X1 - 10; x += 90) ctx.fillRect(x, BELT_Y + 9, 6, FLOOR - BELT_Y - 9);
+    ctx.save();
+    ctx.fillStyle = C('fillDark');
+    roundRect(ctx, BELT_X0, BELT_Y, BELT_X1 - BELT_X0, 9, 4.5); ctx.fill();
+    ctx.strokeStyle = C('edge', .5); ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.rect(BELT_X0 + 4, BELT_Y, BELT_X1 - BELT_X0 - 8, 9); ctx.clip();
+    ctx.strokeStyle = C('metal', .18); ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = BELT_X0 - 14 + (beltOff % 14); x < BELT_X1; x += 14) { ctx.moveTo(x, BELT_Y + 1); ctx.lineTo(x + 4, BELT_Y + 4.5); ctx.lineTo(x, BELT_Y + 8); }
+    ctx.stroke();
+    ctx.restore();
+    for (const rx of [BELT_X0 + 6, BELT_X1 - 6]) {
+      ctx.save(); ctx.translate(rx, BELT_Y + 4.5); ctx.rotate(beltOff / 6);
+      ctx.strokeStyle = C('mid'); ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, TAU); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.stroke();
+      ctx.restore();
+    }
+
+    // ---- forklift bay ----
+    if (state.built.forklift) {
+      ctx.save();
+      ctx.globalAlpha = 1 - intro.forklift * 0.6;
+      ctx.beginPath(); ctx.rect(GAR.x, FLOOR - 4, GAR.w, 4); ctx.clip();
+      for (let x = GAR.x - 10; x < GAR.x + GAR.w; x += 12) { ctx.fillStyle = ((x / 12) | 0) % 2 ? C('accent') : C('fill'); ctx.beginPath(); ctx.moveTo(x, FLOOR); ctx.lineTo(x + 6, FLOOR - 4); ctx.lineTo(x + 12, FLOOR - 4); ctx.lineTo(x + 6, FLOOR); ctx.fill(); }
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 1 - intro.forklift * 0.6;
+      ctx.strokeStyle = C('edge', .35); ctx.lineWidth = 1;
+      for (let i = 0; i < 2; i++) ctx.strokeRect(GAR.x + 150 - i * 6, FLOOR - 50 - i * 46, 40, 44);
+      ctx.fillStyle = C('fill'); ctx.fillRect(GAR.x + GAR.w - 8, FLOOR - 150, 10, 150);
+      ctx.fillRect(GAR.x + GAR.w - 30, FLOOR - 158, 34, 10);
+      ctx.restore();
+      label(ctx, 'FORKLIFT BAY', GAR.x + GAR.w / 2, FLOOR + 16);
+    }
+
+    // ---- crate, hatch, forklift ----
+    if (manual && manual.ph === 'out') {
+      ctx.fillStyle = C('void'); ctx.fillRect(CR.x - 4, FLOOR - 1, CR.w + 8, 6);
+    }
+    if (state.built.forklift && (fork.st === 'out' || fork.st === 'back' || fork.st === 'load')) {
+      drawForklift(ctx); drawCrateBox(ctx);
+    } else {
+      drawCrateBox(ctx);
+      if (state.built.forklift) drawForklift(ctx);
+    }
+    if (!crate.carried && !manual) {
+      crateLabel(ctx, CR.x + CR.w / 2, FLOOR + 16);
+      if (isFull() && !state.built.forklift) label(ctx, 'FULL · CLICK TO SHIP', CR.x + CR.w / 2, CR.top - 12, `rgba(${T.c.warn},${0.6 + 0.4 * Math.sin(blink * 6)})`);
+    }
+
+    if (state.built.dock) drawDock(ctx);
+    if (state.built.tower) drawTower(ctx);
+    if (state.built.brain) drawBrainCore(ctx);
+
+    // ---- floor grate, stray clips and the sweeper (in front of the crate) ----
+    {
+      ctx.fillStyle = C('void'); ctx.fillRect(GRATE.x, FLOOR - 2, GRATE.w, 4);
+      ctx.fillStyle = C('mid');
+      for (let x = GRATE.x + 2; x < GRATE.x + GRATE.w; x += 5) ctx.fillRect(x, FLOOR - 2, 1.5, 4);
+      for (const f of floorClips) strokeClip(ctx, f.x, FLOOR - 2.5, f.rot * 0.15, 6, C('clip'), 1.4, 1);
+      const x = sweeper.x, active = sweeper.st !== 'idle';
+      const stride = active ? Math.sin(sweeper.walk * 0.22) : 0;
+      const hx = x, hy = FLOOR - 44;
+      ctx.strokeStyle = C('metalHi'); ctx.fillStyle = C('metalHi'); ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(hx, hy, 5, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(hx, hy + 5); ctx.lineTo(hx + 1, FLOOR - 19);
+      ctx.moveTo(hx + 1, FLOOR - 19); ctx.lineTo(hx + 1 - 7 * stride, FLOOR); ctx.moveTo(hx + 1, FLOOR - 19); ctx.lineTo(hx + 1 + 7 * stride, FLOOR); ctx.stroke();
+      // broom: leaning upright when idle, sweeping low and quick when working
+      const sweeping = sweeper.st === 'sweep';
+      const bx = sweeping ? x + 20 + Math.sin(sweeper.t * 16) * 3 : active ? x + 14 : x + 12;
+      const by = FLOOR - 2;
+      const hpx = sweeping ? x + 6 : x + 5, hpy = hy + 16;
+      ctx.beginPath(); ctx.moveTo(hx, hy + 9); ctx.lineTo(hpx, hpy); ctx.stroke();
+      const ang = Math.atan2(by - hpy, bx - hpx), len = Math.hypot(bx - hpx, by - hpy) + 10;
+      const topX = bx - Math.cos(ang) * len, topY = by - Math.sin(ang) * len;
+      ctx.strokeStyle = C('mid2'); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(topX, topY); ctx.lineTo(bx, by - 4); ctx.stroke();
+      ctx.fillStyle = C('accent', .85);
+      ctx.beginPath(); ctx.moveTo(bx - 6, by - 5); ctx.lineTo(bx + 6, by - 5); ctx.lineTo(bx + 8, by + 1); ctx.lineTo(bx - 8, by + 1); ctx.closePath(); ctx.fill();
+      if (sweeping && Math.random() < dt * 20) sparks.push({ x: bx + 6, y: FLOOR - 2, vx: rand(10, 60), vy: rand(-40, -10), life: 0.25, max: 0.25, c: T.c.metal });
+    }
+
+    // clips in motion
+    for (const c of items) {
+      const big = c.st === 'eject';
+      if (big) strokeClip(ctx, c.x, c.y, c.rot, c.sc, C('glowHi', .25), 6, 1);
+      strokeClip(ctx, c.x, c.y, c.rot, c.sc, big ? hotColor(0.8, 1) : C('clip'), big ? 2.2 : 1.4, 1);
+    }
+
+    drawSteamAndTutorial(ctx);
+
+    // sparks and rings
+    ctx.save(); ctx.globalCompositeOperation = T.blend;
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.life -= dt;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      s.vy += 380 * dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      ctx.fillStyle = `rgba(${s.c},${s.life / s.max})`;
+      ctx.fillRect(s.x - 1, s.y - 1, 2, 2);
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i];
+      r.life -= dt;
+      if (r.life <= 0) { rings.splice(i, 1); continue; }
+      r.r += r.vr * dt; r.vr *= 1 - dt * 2.5;
+      ctx.strokeStyle = `rgba(${r.c},${(r.life / r.max) * 0.8})`; ctx.lineWidth = r.w;
+      ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, TAU); ctx.stroke();
+    }
+    ctx.restore();
+    if (sparks.length > 600) sparks.splice(0, sparks.length - 600);
+
+    ctx.font = '600 12px system-ui,sans-serif'; ctx.textAlign = 'center';
+    for (let i = texts.length - 1; i >= 0; i--) {
+      const t = texts[i];
+      t.life -= dt;
+      if (t.life <= 0) { texts.splice(i, 1); continue; }
+      t.y -= 14 * dt;
+      ctx.fillStyle = `rgba(${T.c.glowHi},${Math.min(1, t.life / t.max * 1.5)})`;
+      ctx.fillText(t.txt, t.x, t.y);
+    }
+  }
+
+  // ---------- pointer ----------
+  function toWorld(e) {
+    const r = cv2.getBoundingClientRect();
+    return [(e.clientX - r.left - cam.offX) / cam.s, (e.clientY - r.top - cam.offY) / cam.s];
+  }
+  const overPendulum = (x, y) => x > -34 && x < 234 && y > 0 && y < FLOOR;
+  const overFurnace = (x, y) => state.built.furnace && x > PILE.x - 20 && x < FUR.x + FUR.w + 4 && y > FUR.top - 80 && y < FUR.slab + 12;
+  const overCrate = (x, y) => !crate.carried && x > crate.x - 6 && x < crate.x + CR.w + 6 && y > CR.top - 30 && y < FLOOR + 4;
+  const overBoiler = (x, y) => state.built.boiler && x > BOIL.x - 10 && x < GAUGE.x + GAUGE.r + 10 && y > BOIL.top - 40 && y < BASE_Y;
+  const overTruck = (x, y) => state.built.dock && x > TRK.x - 10 && x < TRK.x + 240 && y > FLOOR - 110 && y < FLOOR + 4;
+  const overBrain = (x, y) => state.built.brain && Math.hypot(x - BR.x, y - BR.y) < 70;
+  cv2.addEventListener('click', e => {
+    const [x, y] = toWorld(e);
+    if (overBrain(x, y)) overclock(false);
+    else if (overBoiler(x, y)) vent(false);
+    else if (overTruck(x, y)) dispatch(false);
+    else if (overFurnace(x, y)) shovel();
+    else if (overPendulum(x, y)) push(false);
+    else if (overCrate(x, y)) manualShip();
+  });
+  cv2.addEventListener('mousemove', e => {
+    const [x, y] = toWorld(e);
+    cv2.style.cursor = overBrain(x, y) || overBoiler(x, y) || overTruck(x, y) || overFurnace(x, y) || overPendulum(x, y) || (overCrate(x, y) && canShip()) ? 'pointer' : 'default';
+  });
+
+  return { update, draw, push, shovel, manualShip, built, clearAll, producing, isFull, canShip, hopperFeed, vented, valvePop, truckGo, overclocked, setTut: k => { tutPt = k; } };
+})();
+
+/* =========================================================
+   Main loop
+   ========================================================= */
+let last = 0, uiTimer = 0, lastDigits = 0, avgRate = 0, avgInit = false;
+function step(dt) {
+  const tp = target(), k = 1 - Math.exp(-dt * 3.2);
+  for (const key in tp) sp[key] = lerp(sp[key], tp[key], k);
+  state.phase += PHASE_K * sp.w * dt;
+  state.momentum *= Math.exp(-dt / momentumTau());
+  tickMachines(dt);
+  const sig = signalAt(state.phase, sp, state.momentum);
+  const base = BASE_RATE * sp.G * sp.M * sp.w * sp.K;
+  const meanRate = base * meanOf(sp, state.momentum);
+  const prod = factory.producing();
+  const rate = prod ? base * sig : 0;
+  const gain = prod ? Math.min(rate * dt, state.crate.cap - state.crate.fill) : 0;
+  state.clips += gain; state.made += gain; state.crate.fill += gain;
+  if (!(state.peak >= state.clips)) state.peak = state.clips;
+  return { sig, rate, meanRate, gain };
+}
+function frame(now) {
+  let dt = (now - last) / 1000; last = now;
+  if (!(dt > 0)) dt = 1 / 60;
+  if (dt > 0.25) dt = 0.25;
+
+  const { sig, rate, meanRate, gain } = step(dt);
+  // smoothed output: exponential moving average over ~30 s, counts stalls and swings
+  const inst = gain / dt;
+  if (!avgInit) { avgRate = meanRate; avgInit = true; }
+  avgRate += (inst - avgRate) * (1 - Math.exp(-dt / 30));
+  const n = clamp(sig / peakOf(sp), 0, 1);
+  curveFx.update(dt, sig, gain);
+  factory.update(dt, sig, meanRate);
+  drawBg(dt, n);
+  curveFx.draw(dt, sig);
+  factory.draw(dt, sig);
+
+  setHTML(elClips, cells(fmtInt(state.clips)));
+  const digits = state.clips >= 1 ? Math.floor(Math.log10(state.clips)) : 0;
+  if (digits > lastDigits) { elClips.classList.remove('pulse'); void elClips.offsetWidth; elClips.classList.add('pulse'); }
+  lastDigits = digits;
+
+  uiTimer += dt;
+  if (uiTimer > 0.08) {
+    uiTimer = 0;
+    // a slot as wide as '8.88' plus the value's suffix: decimals never move the stats row
+    const tier = v => slot(v, '8.88' + v.replace(/[0-9.]/g, ''));
+    setHTML(elRate, tier(fmt(rate)));
+    setHTML(elPerMin, tier(fmt(avgRate * 60)));
+    setHTML(elSig, tier(sig.toFixed(2)));
+    setHTML(elMade, tier(fmtInt(state.made)));
+    setHTML(elCrates, cells(state.crates));
+    refreshUI();
+  }
+  requestAnimationFrame(frame);
+}
+
+function start(saved) {
+  if (saved && saved.lv) {
+    const f = freshState();
+    state = Object.assign(f, saved, {
+      lv: Object.assign(f.lv, saved.lv),
+      built: Object.assign(f.built, saved.built || {}),
+      crate: Object.assign(f.crate, saved.crate || {}),
+      skins: saved.skins && Array.isArray(saved.skins.owned) ? { owned: f.skins.owned.map((v, i) => v || !!saved.skins.owned[i]), active: saved.skins.active | 0 } : f.skins,
+    });
+  }
+  // saves from before tutorials existed: treat machines already built as known
+  if (saved && saved.lv && !saved.tut) for (const m of MACHINES) if (state.built[m.id]) state.tut[m.id] = true;
+  if (!state.tut || typeof state.tut !== 'object') state.tut = {};
+  if (!state.fold || typeof state.fold !== 'object') state.fold = {};
+  $('showMaxed').checked = !!state.showMaxed;
+  sp = target();
+  applySkin();
+  lastDigits = state.clips >= 1 ? Math.floor(Math.log10(state.clips)) : 0;
+  resize();
+  refreshUI();
+  for (const m of MACHINES) if (state.built[m.id] && !state.tut[m.id]) queueTut(m.id);
+  requestAnimationFrame(t => { last = t; frame(t); });
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => JSON.parse(JSON.stringify(state)));
+if (hot && hot.ready) hot.ready(d => start(d));
+else {
+  // standalone (e.g. GitHub Pages): keep progress in this browser
+  const KEY = 'paperclip-factory-save';
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  start(saved);
+  setInterval(save, 5000);
+  window.addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+}
+})();
+</script>
+</body>
+</html>
